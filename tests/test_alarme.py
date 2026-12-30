@@ -309,6 +309,7 @@ async def test_ajax_force(ha, phone):
     assert attr(ha, "waiting") is None and attr(ha, "history")[0]["kind"] == "nuit"
 
 
+@pytest.mark.parametrize("expected_lingering_timers", [True])  # répétition de l'alerte
 async def test_unavailable(ha, phone):
     ha.states.async_set(P, "armed_away", {"supported_features": 6})
     await setup(ha)
@@ -375,6 +376,72 @@ async def test_flow(ha):
     assert await ha.config_entries.async_remove(e.entry_id)
     await ha.async_block_till_done()
     assert ha.states.get(S) is None
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_alert_repeats(ha, phone, freezer, hass_admin_user):
+    ha.states.async_set(P, "armed_away", {"supported_features": 6})
+    e = await setup(ha)
+    await put(ha, DOOR, "on")
+    await put(ha, P, "triggered")
+    await later(ha, freezer, 61)
+    await later(ha, freezer, 61)
+    alerts = [n for n in shown(phone) if "🚨" in n["title"]]
+    assert len(alerts) == 3 and all(n["message"] == alerts[0]["message"] for n in alerts)
+    assert alerts[2]["data"]["push"]["interruption-level"] == "critical"
+    await put(ha, P, "armed_away")  # la sirène s'arrête seule : personne n'a encore vu l'alerte
+    assert attr(ha, "alert")
+    await later(ha, freezer, 61)
+    assert len(shown(phone)) == 4
+    assert await ha.config_entries.async_reload(e.entry_id)  # survit à un redémarrage
+    await ha.async_block_till_done()
+    await later(ha, freezer, 61)
+    assert len(shown(phone)) == 5
+    ha.bus.async_fire("mobile_app_notification_action", {"action": "ALARME_VU"}, context=Context(user_id=hass_admin_user.id))
+    await ha.async_block_till_done()
+    assert hass_admin_user.name in shown(phone)[-1]["message"] and attr(ha, "alert") is None
+    await later(ha, freezer, 300)
+    assert len(shown(phone)) == 6 and ha.states.get(P).state == "armed_away"
+    await put(ha, P, "triggered")  # un nouveau déclenchement relance tout
+    await put(ha, P, "disarmed")
+    await later(ha, freezer, 300)
+    assert len(shown(phone)) == 8 and "arrêtée" in shown(phone)[-1]["title"]
+
+
+async def test_alert_limit(ha, phone, freezer):
+    ha.states.async_set(P, "armed_away", {"supported_features": 6})
+    await setup(ha)
+    await put(ha, P, "triggered")
+    for _ in range(70):
+        await later(ha, freezer, 61)
+    assert len(shown(phone)) == 61
+
+
+async def test_link_lost(ha, phone, freezer):
+    ha.states.async_set(P, "armed_night", {"supported_features": 6})
+    await setup(ha)
+    await put(ha, P, "unavailable")
+    await later(ha, freezer, 200)
+    await put(ha, P, "armed_night")  # petite coupure : rien
+    await later(ha, freezer, 400)
+    assert shown(phone) == []
+    await put(ha, P, "unavailable")
+    await put(ha, P, "unknown")
+    await later(ha, freezer, 301)
+    await later(ha, freezer, 4000)
+    [n] = shown(phone)
+    assert "ne répond plus" in n["title"] and "armée, Nuit" in n["message"]
+    await put(ha, P, "disarmed")
+    assert "joignable" in shown(phone)[1]["title"] and "désarmée" in shown(phone)[1]["message"] and len(shown(phone)) == 2
+
+
+async def test_link_removed(ha, phone, freezer):
+    ha.states.async_set(P, "disarmed", {"supported_features": 6})
+    await setup(ha)
+    ha.states.async_remove(P)
+    await ha.async_block_till_done()
+    await later(ha, freezer, 301)
+    assert "ne répond plus" in shown(phone)[0]["title"]
 
 
 def test_files():

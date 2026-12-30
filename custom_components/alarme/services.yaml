@@ -16,4 +16,5 @@ arm:
       selector:
         boolean:
 disarm:
+acknowledge:
 test_notification:

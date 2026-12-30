@@ -140,6 +140,10 @@
     "test_notification": {
       "name": "Test the alert",
       "description": "Sends the alert without touching the alarm."
+    },
+    "acknowledge": {
+      "name": "Acknowledge alert",
+      "description": "Stops repeating the alert, without disarming."
     }
   }
 }

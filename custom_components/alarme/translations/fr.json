@@ -140,6 +140,10 @@
     "test_notification": {
       "name": "Tester l'alerte",
       "description": "Envoie l'alerte de déclenchement, sans toucher à l'alarme."
+    },
+    "acknowledge": {
+      "name": "Alerte vue",
+      "description": "Arrête la répétition de l'alerte de déclenchement, sans désarmer."
     }
   }
 }

@@ -40,6 +40,7 @@ class StageSensor(AlarmEntity, SensorEntity):
             "openings": m.openings(),
             "waiting": m.waiting,
             "failed": m.failed,
+            "alert": m.alert["at"] if m.alert else None,
             "needs_code": m.needs_code,
             "history": m.history,
             "phones": len(m.option(CONF_NOTIFY)),

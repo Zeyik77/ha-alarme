@@ -34,6 +34,9 @@
     },
     "test_notification": {
       "service": "mdi:bell-ring-outline"
+    },
+    "acknowledge": {
+      "service": "mdi:bell-check"
     }
   }
 }

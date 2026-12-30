@@ -1,5 +1,11 @@
 # Versions
 
+## 1.3.0
+
+- Notification quand l'alarme ne répond plus depuis 5 minutes, puis à son retour.
+- L'alerte de déclenchement se répète chaque minute (une heure au plus) jusqu'au désarmement ou à « J'ai vu ».
+- Désarmer demande un appui maintenu d'une seconde. Un simple appui suffit toujours pendant un déclenchement, une entrée ou un armement.
+
 ## 1.2.0
 
 - Bannière près de trois fois moins haute, avec un bouclier entouré d'un segment par ouverture (rouge si elle est ouverte).

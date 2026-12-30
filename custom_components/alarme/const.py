@@ -4,7 +4,7 @@ from homeassistant.components.alarm_control_panel import AlarmControlPanelEntity
 from homeassistant.const import Platform
 
 DOMAIN = "alarme"
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
 
 CARD_FILE = "alarme-card.js"
@@ -48,5 +48,9 @@ EVENT = f"{DOMAIN}_evenement"
 ACTION_ARM = "ALARME_ARMER"
 ACTION_FORCE = "ALARME_FORCER"
 ACTION_DISARM = "ALARME_DESARMER"
+ACTION_SEEN = "ALARME_VU"
 CONFIRM_SECONDS = 60  # sans changement d'état dans ce délai, la demande est signalée comme sans réponse
 HISTORY = 60
+OFFLINE_SECONDS = 300  # coupure plus courte : pas d'alerte
+REPEAT_SECONDS = 60
+REPEAT_MAX = 60  # une heure d'alertes au plus

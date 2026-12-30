@@ -28,14 +28,15 @@ compact: false   # true : en-tête et boutons seulement
 - **Couleurs** : rouge en mode Absent, violet en mode Nuit, bleu désarmée, orange pour tout le reste.
 - **Ajax** : « Armer quand même » utilise l'action `force_arm` de l'intégration Ajax quand elle existe.
 - **Confirmation** : la carte n'affiche « Armée » que lorsque l'alarme l'a confirmé. Sans réponse au bout d'une minute, elle le signale.
-- **Désarmer** : un simple appui, sans code. Toute personne qui a accès au tableau de bord peut donc désarmer. Si l'alarme exige un code, il s'enregistre dans les réglages ; il est stocké en clair dans la configuration de Home Assistant, comme ses autres mots de passe, et n'est jamais envoyé à la carte.
+- **Désarmer** : un appui maintenu d'une seconde, sans code ; un simple appui suffit si l'alarme sonne ou va sonner. Toute personne qui a accès au tableau de bord peut donc désarmer. Si l'alarme exige un code, il s'enregistre dans les réglages ; il est stocké en clair dans la configuration de Home Assistant, comme ses autres mots de passe, et n'est jamais envoyé à la carte.
 - **Historique** : les 60 derniers changements, avec leur auteur quand il est connu. Un badge, un clavier ou l'application de la marque ne donnent pas toujours de nom.
 
 ## Notifications
 
 - **Oubli en partant** : quand plus personne n'est à la maison et que l'alarme est désarmée, avec un bouton pour armer.
 - **Rappel du soir** : facultatif, à l'heure choisie.
-- **Déclenchement** : alerte critique, qui sonne même en silencieux. Sur iPhone, les alertes critiques doivent être autorisées pour l'application Home Assistant. Désarmer depuis la notification exige de déverrouiller l'iPhone.
+- **Déclenchement** : alerte critique, qui sonne même en silencieux. Sur iPhone, les alertes critiques doivent être autorisées pour l'application Home Assistant. Désarmer depuis la notification exige de déverrouiller l'iPhone. L'alerte se répète chaque minute, une heure au plus, jusqu'au désarmement ou à « J'ai vu ».
+- **Connexion perdue** : quand l'alarme ne répond plus à Home Assistant depuis 5 minutes, puis à son retour. Une coupure d'Internet à la maison bloque aussi cette notification.
 
 Ces notifications ont besoin de Home Assistant et d'Internet : garder aussi celles de l'application de l'alarme.
 
@@ -48,6 +49,7 @@ Ces notifications ont besoin de Home Assistant et d'Internet : garder aussi cell
 | `button.alarme_tester_l_alerte` | Envoie l'alerte d'essai |
 | action `alarme.arm` | `mode` : `away`, `night`, `home` ou `vacation` ; `force` pour ignorer les ouvertures |
 | action `alarme.disarm` | Désarme |
+| action `alarme.acknowledge` | Arrête la répétition de l'alerte, sans désarmer |
 | action `alarme.test_notification` | Envoie l'alerte d'essai |
 
 L'événement `alarme_evenement` part à chaque changement (`kind`, `by`, `open`).

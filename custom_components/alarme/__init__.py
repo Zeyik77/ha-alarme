@@ -35,6 +35,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def disarm(call: ServiceCall) -> None:
         await manager().async_disarm(call.context)
 
+    async def acknowledge(call: ServiceCall) -> None:
+        await manager().async_acknowledge(call.context)
+
     async def test(call: ServiceCall) -> None:
         await manager().async_test()
 
@@ -42,6 +45,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         vol.Required("mode"): vol.In(list(MODES)), vol.Optional("force", default=False): cv.boolean,
     }))
     hass.services.async_register(DOMAIN, "disarm", disarm, vol.Schema({}))
+    hass.services.async_register(DOMAIN, "acknowledge", acknowledge, vol.Schema({}))
     hass.services.async_register(DOMAIN, "test_notification", test, vol.Schema({}))
     return True
 
