@@ -28,7 +28,7 @@ compact: false   # true : en-tête et boutons seulement
 - **Couleurs** : rouge en mode Absent, violet en mode Nuit, bleu désarmée, orange pour tout le reste.
 - **Ajax** : « Armer quand même » utilise l'action `force_arm` de l'intégration Ajax quand elle existe.
 - **Confirmation** : la carte n'affiche « Armée » que lorsque l'alarme l'a confirmé. Sans réponse au bout d'une minute, elle le signale.
-- **Désarmer ou changer de mode** une fois l'alarme armée : un appui maintenu d'une seconde, sans code ; un simple appui suffit si l'alarme sonne ou va sonner. Toute personne qui a accès au tableau de bord peut donc désarmer. Si l'alarme exige un code, il s'enregistre dans les réglages ; il est stocké en clair dans la configuration de Home Assistant, comme ses autres mots de passe, et n'est jamais envoyé à la carte.
+- **Désarmer ou changer de mode** une fois l'alarme armée : un simple appui, sans code. Toute personne qui a accès au tableau de bord peut donc désarmer. Si l'alarme exige un code, il s'enregistre dans les réglages ; il est stocké en clair dans la configuration de Home Assistant, comme ses autres mots de passe, et n'est jamais envoyé à la carte.
 - **Historique** : les 60 derniers changements, avec leur auteur quand il est connu. Un badge, un clavier ou l'application de la marque ne donnent pas toujours de nom.
 
 ## Notifications

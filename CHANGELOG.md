@@ -1,5 +1,9 @@
 # Versions
 
+## 1.4.1
+
+- Un simple appui suffit pour désarmer ou changer de mode : l'appui maintenu est retiré.
+
 ## 1.4.0
 
 - Un sélecteur Désarmée, Nuit, Absent remplace les gros boutons ; un chiffre rouge indique les ouvertures qui bloquent.
