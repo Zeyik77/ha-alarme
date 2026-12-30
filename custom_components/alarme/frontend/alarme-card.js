@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.0.2";
+const VERSION = "1.0.3";
 const DOMAIN = "alarme";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
@@ -231,7 +231,7 @@ class AlarmeCard extends HTMLElement {
       this._put("tabs", "");
       return this._put("body", this._controls(stage, a, busy));
     }
-    this._put("tabs", `<div class="tabs" role="tablist">${[["alarme", "Alarme"], ["historique", "Historique"]].map(([k, l]) => `<button role="tab" data-do="tab" data-arg="${k}" aria-selected="${this._tab === k}">${l}</button>`).join("")}<button role="tab" class="gear" data-do="tab" data-arg="reglages" aria-label="Réglages" aria-selected="${this._tab === "reglages"}">${GEAR}</button></div>`);
+    this._put("tabs", `<div class="tabs" role="tablist">${[["alarme", "Contrôle"], ["historique", "Historique"]].map(([k, l]) => `<button role="tab" data-do="tab" data-arg="${k}" aria-selected="${this._tab === k}">${l}</button>`).join("")}<button role="tab" class="gear" data-do="tab" data-arg="reglages" aria-label="Réglages" aria-selected="${this._tab === "reglages"}">${GEAR}</button></div>`);
     this._put("body", this._tab === "alarme" ? this._controls(stage, a, busy) + this._openings(a) : this[`_${this._tab}`](a));
   }
 

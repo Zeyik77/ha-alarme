@@ -1,5 +1,9 @@
 # Versions
 
+## 1.0.3
+
+- Le premier onglet de la carte s'appelle « Contrôle ».
+
 ## 1.0.2
 
 - Un déclenchement déjà vu ne relance plus l'alerte après un redémarrage de Home Assistant.
