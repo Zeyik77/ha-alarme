@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const DOMAIN = "alarme";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
@@ -37,71 +37,44 @@ const WINDOW = line('<rect x="4" y="3" width="16" height="17" rx="1.5"/><path d=
 const kind = (o) => (o.kind === "window" ? WINDOW : DOOR);
 const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// Paysage de 366 x 176, calé à droite ; le sol déborde à gauche pour remplir les cartes larges.
-const night = '<path d="M212 18a13 13 0 1 0 13 19 12 12 0 0 1-13-19z" fill="var(--moon)"/>' + [[172, 60], [240, 18], [322, 16], [344, 40], [356, 74], [186, 88]].map(([x, y], i) => `<circle class="star" style="animation-delay:${i * -0.7}s" cx="${x}" cy="${y}" r="1.6" fill="var(--moon)"/>`).join("");
-const cloud = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><path class="cloud" d="M0 16a8 8 0 0 1 8-8 11 11 0 0 1 21-1 8 8 0 0 1 3 17H8a8 8 0 0 1-8-8z" fill="var(--cloud)"/></g>`;
-const sun = `<circle cx="212" cy="32" r="13" fill="var(--moon)"/>${cloud(200, 36, 0.9)}${cloud(328, 14, 0.8)}`;
-const tree = (x, k) => `<g transform="translate(${x} 150) scale(${k})"><path d="M-2 0v-24h4V0z" fill="var(--trunk)"/><circle cx="0" cy="-34" r="15" fill="var(--leaf)"/><circle cx="-9" cy="-25" r="10" fill="var(--leaf)"/><circle cx="9" cy="-25" r="10" fill="var(--leaf)"/></g>`;
-const land = '<path d="M-900 180V128C-600 104-300 150 0 138S250 118 366 126V180z" fill="var(--hill)"/>';
-const lawn = '<path d="M-900 180V150Q-300 144 366 149V180z" fill="var(--lawn)"/>';
-const car = '<g class="car"><path d="M146 146v-7q0-4 5-5l7-1 6-8q2-2 5-2h13q3 0 5 3l5 8q6 1 6 6v6z" fill="var(--carc)"/><path d="M164 133l5-6h6v6zM178 127h4q2 0 3 2l2 4h-9z" fill="var(--glass)"/><circle cx="158" cy="147" r="5.5" fill="var(--char)"/><circle cx="158" cy="147" r="2" fill="#d6dde1"/><circle cx="187" cy="147" r="5.5" fill="var(--char)"/><circle cx="187" cy="147" r="2" fill="#d6dde1"/></g>';
-
-// Fenêtre : allumée, éteinte, volets fermés ou ouverte.
-const pane = (x, y, look) => {
-  if (look === "shut") return `<rect x="${x - 1}" y="${y - 1}" width="18" height="18" rx="1.5" fill="var(--shut)"/><path d="M${x + 8} ${y - 1}v18M${x + 1} ${y + 3}h5M${x + 1} ${y + 7}h5M${x + 1} ${y + 11}h5M${x + 10} ${y + 3}h5M${x + 10} ${y + 7}h5M${x + 10} ${y + 11}h5" stroke="#0004" stroke-width="1.3"/>`;
-  if (look === "open") return `<rect x="${x - 1}" y="${y - 1}" width="18" height="18" rx="1.5" fill="#2b2b2b"/><path class="flap" style="transform-origin:${x - 1}px ${y + 8}px" d="M${x - 1} ${y - 1}l-13-4v25l13-3z" fill="var(--glass)" stroke="var(--warn)" stroke-width="2.2" stroke-linejoin="round"/>`;
-  return `<rect x="${x - 1}" y="${y - 1}" width="18" height="18" rx="1.5" fill="#fff"/><rect x="${x + 1}" y="${y + 1}" width="14" height="14" fill="${look === "lit" ? "var(--lit)" : "var(--dark)"}"/><path d="M${x + 8} ${y}v16M${x} ${y + 8}h16" stroke="#fff" stroke-width="1.6"/><rect x="${x - 3}" y="${y + 17}" width="22" height="3" rx="1" fill="var(--sill)"/>`;
-};
-const house = (look, { open = false, smoke = false, lamp = false, door = false } = {}) => `
-  ${smoke ? [0, 1, 2].map((i) => `<circle class="smoke" style="animation-delay:${i * -1.3}s" cx="306" cy="52" r="5" fill="var(--cloud)"/>`).join("") : ""}
-  <rect x="299" y="56" width="13" height="28" fill="var(--roof-d)"/><rect x="297" y="53" width="17" height="5" rx="1" fill="var(--roof)"/>
-  <path d="M320 114h34v37h-34z" fill="var(--wall-d)"/><path d="M316 116l4-13h30l8 13z" fill="var(--roof-d)"/><rect x="326" y="125" width="23" height="26" rx="1" fill="var(--sill)"/><path d="M326 131h23M326 137h23M326 143h23" stroke="#0003" stroke-width="1.3"/>
-  <path d="M230 151V96l46-36 46 36v55z" fill="var(--wall)"/><path d="M276 60l46 36v55h-14V86z" fill="#0000000d"/>
-  <path d="M220 101l56-45 56 45" fill="none" stroke="var(--roof)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="276" cy="84" r="7.5" fill="#fff"/><circle cx="276" cy="84" r="5.5" fill="${look === "lit" ? "var(--lit)" : "var(--dark)"}"/><path d="M276 78v12M270 84h12" stroke="#fff" stroke-width="1.4"/>
-  ${pane(296, 110, look)}${pane(240, 110, open ? "open" : look)}
-  <rect x="264" y="113" width="24" height="38" rx="2" fill="#fff"/>${door ? '<path d="M266 115h20v36h-20z" fill="var(--lit)"/><path d="M266 115l-9 4v35l9-3z" fill="var(--doorc)"/><path d="M266 151h20l18 14h-58z" fill="var(--lit)" opacity=".45"/>' : '<rect x="266" y="115" width="20" height="36" rx="1" fill="var(--doorc)"/><rect x="270" y="119" width="12" height="9" rx="1" fill="#ffffff55"/><circle cx="282" cy="135" r="1.6" fill="var(--moon)"/>'}
-  <rect x="261" y="150" width="30" height="4" rx="1" fill="var(--sill)"/>
-  ${lamp ? '<circle class="glow" cx="292" cy="112" r="10" fill="var(--lit)"/><rect x="290" y="109" width="4" height="6" rx="1" fill="var(--lit)"/>' : ""}
-  <circle cx="236" cy="149" r="7" fill="var(--leaf)"/><circle cx="246" cy="150" r="5" fill="var(--leaf)"/><circle cx="314" cy="149" r="6" fill="var(--leaf)"/>`;
-const dome = (cls = "") => `<path class="dome ${cls}" d="M200 153C200 74 236 34 283 34S366 74 366 153" pathLength="100"/>`;
-const badge = (inner) => `<g class="pop"><path d="M283 14l-16 6v12c0 12 7 19 16 23 9-4 16-11 16-23V20z" fill="var(--tint)" stroke="var(--sky)" stroke-width="3"/>${inner}</g>`;
+// Emblème de 120 x 64 : un bouclier, et autour un segment par ouverture surveillée.
+const SHIELD = "M0-20l-16 6v13c0 13 7 20 16 24 9-4 16-11 16-24v-13z";
 const MARKS = {
-  lock: '<rect x="275.5" y="32" width="15" height="11" rx="2.5" fill="#fff"/><path d="M279 32v-3.5a4 4 0 0 1 8 0V32" stroke="#fff" stroke-width="2.8" fill="none"/>',
-  moon: '<path d="M290 38.5a8.5 8.5 0 1 1-8.5-12.5 7 7 0 0 0 8.5 12.5z" fill="#fff"/>',
-  alert: '<path d="M283 24v11M283 42v.01" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
-  dots: [276, 283, 290].map((x, i) => `<circle class="dotp" style="animation-delay:${i * 0.25}s" cx="${x}" cy="33" r="2.4" fill="#fff"/>`).join(""),
+  home: '<path d="M-7 1l7-7 7 7M-5-1v8H5v-8"/>',
+  lock: '<rect x="-6" y="-1" width="12" height="9" rx="2" fill="#fff"/><path d="M-3.5-1v-3a3.5 3.5 0 0 1 7 0v3"/>',
+  moon: '<path d="M7 2A7 7 0 1 1-1-7a5.5 5.5 0 0 0 8 9z" fill="#fff"/>',
+  alert: '<path d="M0-7v8M0 6.5v.01" stroke-width="3"/>',
+  dots: [-6, 0, 6].map((x, i) => `<path class="dotp" style="animation-delay:${i * 0.25}s" d="M${x} 0v.01" stroke-width="4"/>`).join(""),
 };
-const beam = '<defs><radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="276" cy="44" r="150"><stop offset="0" stop-color="#f44336" stop-opacity=".9"/><stop offset="1" stop-color="#f44336" stop-opacity="0"/></radialGradient></defs><g class="beams" fill="url(#beam)"><path d="M276 44L120-10V70z"/><path d="M276 44L432-10V70z"/></g>';
-const siren = '<path d="M265 52V41a11 11 0 0 1 22 0v11z" fill="var(--warn)"/><path d="M270 42a6 6 0 0 1 5-6" stroke="#fff9" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="261" y="50" width="30" height="6" rx="2" fill="var(--char)"/>';
+const MARK = { desarmee: "home", absent: "lock", nuit: "moon", armement: "dots", desarmement: "dots" };
+const [CX, CY, R] = [73, 32, 21];
+const at = (deg) => `${(CX + R * Math.sin(deg * Math.PI / 180)).toFixed(2)} ${(CY - R * Math.cos(deg * Math.PI / 180)).toFixed(2)}`;
 
-function scene(stage, open, dark) {
-  const back = `${dark || stage === "nuit" ? night : sun}${land}${tree(210, 0.95)}${tree(348, 0.8)}${lawn}`;
-  const windows = dark ? "lit" : "off";
-  switch (stage) {
-    case "desarmee": return `${back}${house(windows, { open, smoke: true, lamp: dark })}${car}`;
-    case "present": return `${back}${dome()}${house(windows, { open, smoke: true, lamp: dark })}${car}${badge(MARKS.alert)}`;
-    case "nuit": return `${back}${dome()}${house("off", { open, lamp: true })}${car}${badge(MARKS.moon)}`;
-    case "armement": return `${back}${dome("draw")}${house("off", { open })}<g class="leave">${car}</g>${badge(MARKS.dots)}`;
-    case "desarmement": return `${back}${dome("draw")}${house(windows, { open })}${car}${badge(MARKS.dots)}`;
-    case "entree": return `${back}${dome("draw")}${house("off", { open, door: true })}${car}${badge(MARKS.alert)}`;
-    case "declenchee": return `${back}${beam}${house("lit", { open, lamp: true })}${siren}`;
-    case "indisponible": return `${back}<g style="filter:grayscale(1) brightness(.7)">${house("off")}</g>${dome("lost")}${badge(MARKS.alert)}`;
-    case "absent": return `${back}${dome()}${house("shut", { open })}${badge(MARKS.lock)}`;
-    default: return `${back}${dome()}${house("shut", { open })}${badge(MARKS.alert)}`;
-  }
+function scene(stage, openings) {
+  const n = openings.length;
+  const gap = Math.min(4, 90 / Math.max(n, 1));
+  const segments = n < 2
+    ? `<circle class="seg${openings[0]?.open ? " open" : openings[0]?.silent ? " mute" : ""}" cx="${CX}" cy="${CY}" r="${R}"/>`
+    : openings.map((o, i) => {
+      const [a, b] = [i * 360 / n + gap, (i + 1) * 360 / n - gap];
+      return `<path class="seg${o.open ? " open" : o.silent ? " mute" : ""}" style="animation-delay:${(i * 1.6 / n).toFixed(2)}s" d="M${at(a)}A${R} ${R} 0 ${b - a > 180 ? 1 : 0} 1 ${at(b)}"/>`;
+    }).join("");
+  return `<g class="${stage}"><circle class="halo" cx="${CX}" cy="${CY}" r="30"/><circle class="halo far" cx="${CX}" cy="${CY}" r="41"/>${segments}
+  <g transform="translate(${CX} ${CY - 0.4}) scale(.656)"><path class="shield" d="${SHIELD}"/></g>
+  <g transform="translate(${CX} ${CY + 0.4}) scale(.78)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MARKS[MARK[stage] ?? "alert"]}</g></g>`;
 }
 
 const CSS = `
-:host{display:block;--warn:#f44336;--char:#4d4a48;--moon:#f2b632;--wall:#f3e8d6;--wall-d:#e2d3bb;--roof:#b5583f;--roof-d:#94452f;--glass:#a9cfdf;--cloud:#fffc;--lit:#ffd166;--dark:#51738a;--shut:#7f9aa8;--sill:#9aa5ad;--doorc:#3f6f8f;--carc:#5f8fa3;--trunk:#8a6b52;
+:host{display:block;--warn:#f44336;--moon:#f2b632;
 --line:var(--divider-color,#8883);--soft:color-mix(in srgb,var(--primary-text-color,#222) 7%,transparent);--ink:var(--primary-text-color,#222);--mut:var(--secondary-text-color,#666);--card:var(--card-background-color,#fff);--tint:#ff9800}
 *{box-sizing:border-box}ha-card{--accent:var(--tint);overflow:hidden;color:var(--ink);font-size:14px;line-height:1.4}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}button:disabled{cursor:default;opacity:.55}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.hero{--sky:color-mix(in srgb,var(--tint) 26%,var(--card));--hill:color-mix(in srgb,var(--tint) 38%,var(--card));--lawn:color-mix(in srgb,var(--tint) 52%,var(--card));--leaf:color-mix(in srgb,var(--tint) 45%,#4f7a5a);position:relative;height:176px;overflow:hidden;background:linear-gradient(color-mix(in srgb,var(--tint) 34%,var(--card)),color-mix(in srgb,var(--tint) 14%,var(--card)));transition:background .6s}
-.hero svg{position:absolute;right:0;bottom:0;width:366px;height:176px;overflow:visible}.head{position:absolute;z-index:1;left:16px;top:16px;width:calc(100% - 200px);min-width:126px}
-.dome{fill:color-mix(in srgb,var(--tint) 16%,transparent);stroke:var(--tint);stroke-width:2.5;animation:dome 3.6s ease-in-out infinite}.dome.draw{stroke-dasharray:4 3;animation:dash 1.6s linear infinite}.dome.lost{fill:none;stroke-dasharray:3 5;animation:none}
-.rec{color:color-mix(in srgb,var(--ink) 75%,transparent);font-size:13px;overflow-wrap:anywhere}.big{font-size:21px;line-height:1.2;font-weight:600;margin:2px 0 4px;text-wrap:balance}
+.hero{--pale:color-mix(in srgb,var(--tint) 62%,var(--ink));position:relative;display:flex;align-items:center;min-height:64px;padding:8px 112px 8px 16px;overflow:hidden;background:radial-gradient(circle at calc(100% - 47px) 50%,color-mix(in srgb,var(--tint) 50%,var(--card)),color-mix(in srgb,var(--tint) 15%,var(--card)) 75%)}
+.hero svg{position:absolute;right:0;top:50%;width:120px;height:64px;margin-top:-32px;overflow:visible}.head{min-width:0}
+.halo{fill:none;stroke:var(--ink);stroke-opacity:.12}.far{stroke-opacity:.07}.seg{fill:none;stroke:var(--pale);stroke-width:4}.seg.open{stroke:#ff4b3e;stroke-width:6}.seg.mute{stroke-dasharray:1.5 1.5;stroke-opacity:.5}
+.shield{fill:var(--tint);stroke:var(--pale);stroke-width:1.6}.desarmee .shield,.indisponible .shield{fill:color-mix(in srgb,var(--tint) 60%,transparent)}.desarmee .seg:not(.open),.indisponible .seg{stroke-opacity:.45}
+.big{font-size:18px;line-height:1.25;font-weight:600;overflow-wrap:break-word}.sub{font-size:13px;color:color-mix(in srgb,var(--ink) 80%,transparent);overflow-wrap:anywhere}
 .bar{height:4px;background:var(--tint);overflow:hidden}.bar.run{background:color-mix(in srgb,var(--tint) 35%,var(--card))}.bar.run i{display:block;height:100%;width:35%;background:var(--tint);animation:run 1.6s ease-in-out infinite}
 .tabs{display:flex;padding:0 8px;border-bottom:1px solid var(--line)}.tabs button{flex:1;min-height:44px;color:var(--mut);border-bottom:3px solid transparent}
 .tabs .gear{flex:0 0 52px;display:grid;place-items:center}.gear svg{width:22px;height:22px}.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--accent)}
@@ -121,8 +94,9 @@ time{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.dot{wid
 h3{margin:0;font-size:13px;font-weight:600;color:var(--mut)}.days{display:grid;gap:8px}
 dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}dt{color:var(--mut)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
 .link{min-height:44px;padding:0;text-decoration:underline;text-underline-offset:3px;text-align:left}
-@keyframes star{50%{opacity:.25}}@keyframes pop{50%{transform:scale(1.07)}}@keyframes cloud{50%{transform:translateX(14px)}}@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}@keyframes flap{50%{transform:scaleX(.55)}}@keyframes dotp{50%{opacity:.25}}@keyframes dome{50%{fill-opacity:.35;stroke-opacity:.55}}@keyframes dash{to{stroke-dashoffset:-14}}@keyframes smoke{0%{transform:translate(0,0) scale(.4);opacity:0}25%{opacity:.8}100%{transform:translate(16px,-40px) scale(1.5);opacity:0}}@keyframes leave{0%{transform:translateX(0)}70%,100%{transform:translateX(-420px)}}@keyframes beams{50%{transform:rotate(14deg);opacity:.25}}
-.star{animation:star 3s ease-in-out infinite}.pop{transform-origin:283px 34px;animation:pop 3.6s ease-in-out infinite}.cloud{animation:cloud 14s ease-in-out infinite}.smoke{transform-origin:306px 52px;opacity:.6;animation:smoke 4s linear infinite}.flap{animation:flap 3s ease-in-out infinite}.dotp{animation:dotp 1.2s linear infinite}.glow{opacity:.35;animation:star 5s ease-in-out infinite}.leave{animation:leave 6s ease-in infinite}.beams{opacity:.8;transform-origin:276px 46px;animation:beams 1.4s ease-in-out infinite}
+@keyframes run{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}@keyframes blink{50%{opacity:.25}}@keyframes breathe{50%{transform:scale(1.07)}}@keyframes wave{0%{transform:scale(.7);stroke-opacity:.7}100%{transform:scale(1.5);stroke-opacity:0}}@keyframes fill{0%,100%{opacity:.25}30%,70%{opacity:1}}
+.dotp{animation:blink 1.2s linear infinite}.absent .shield,.nuit .shield,.present .shield,.vacances .shield,.personnalise .shield{animation:breathe 3.6s ease-in-out infinite}.armement .seg,.desarmement .seg,.entree .seg{animation:fill 1.6s linear infinite}.declenchee .seg{animation:blink 1s ease-in-out infinite}
+.declenchee .halo{stroke:#ff4b3e;stroke-width:3;transform-origin:73px 32px;animation:wave 1.6s ease-out infinite}.declenchee .far{animation-delay:-.8s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.bar.run i{width:100%}}
 `;
 
@@ -147,7 +121,7 @@ class AlarmeCard extends HTMLElement {
   }
 
   setConfig(config) { this._config = config; this._html = {}; if (this._hass) this._render(); }
-  getCardSize() { return this._config?.compact ? 4 : 7; }
+  getCardSize() { return this._config?.compact ? 3 : 5; }
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
 
   connectedCallback() {
@@ -165,10 +139,7 @@ class AlarmeCard extends HTMLElement {
     const known = hass.states["sensor.alarme_etat"];
     this._state = known?.attributes.integration === DOMAIN ? known
       : Object.values(hass.states).find((s) => s.entity_id.startsWith("sensor.") && s.attributes.integration === DOMAIN);
-    const dark = hass.states["sun.sun"]?.state === "below_horizon";
-    const turned = dark !== this._dark;
-    this._dark = dark;
-    if (before !== this._state || turned || !this._html.head) this._render();
+    if (before !== this._state || !this._html.head) this._render();
   }
 
   _toast(message) { this.dispatchEvent(new CustomEvent("hass-notification", { bubbles: true, composed: true, detail: { message } })); }
@@ -219,12 +190,12 @@ class AlarmeCard extends HTMLElement {
     if (!this._config || !this._hass) return;
     const root = this.shadowRoot;
     if (!root.getElementById("body")) {
-      root.innerHTML = `<style>${CSS}</style><ha-card><div class="hero"><div class="head" id="head" role="status"></div><svg viewBox="0 0 366 176" aria-hidden="true" id="scene"></svg></div><div id="bar"></div><div id="tabs"></div><div class="body" id="body"></div></ha-card>`;
+      root.innerHTML = `<style>${CSS}</style><ha-card><div class="hero"><div class="head" id="head" role="status"></div><svg viewBox="0 0 120 64" aria-hidden="true" id="scene"></svg></div><div id="bar"></div><div id="tabs"></div><div class="body" id="body"></div></ha-card>`;
       this._html = {};
     }
     const st = this._state;
     if (!st?.attributes.openings) {
-      this._put("scene", scene("indisponible", false, this._dark));
+      this._put("scene", scene("indisponible", []));
       this._put("head", '<div class="big">Alarme</div>');
       this._put("bar", ""); this._put("tabs", "");
       return this._put("body", `<p class="note">${st ? "L'intégration démarre…" : "Ajoute d'abord l'intégration « Alarme » dans Paramètres → Appareils et services."}</p>`);
@@ -235,7 +206,7 @@ class AlarmeCard extends HTMLElement {
     const busy = this._sending || a.waiting;
     if (stage !== "desarmee" || (this._ask && !this._blocking(this._ask).length)) this._ask = null;
     root.querySelector("ha-card").style.setProperty("--tint", TINTS[stage]);
-    this._put("scene", scene(stage, open.length > 0, this._dark));
+    this._put("scene", scene(stage, a.openings));
     this._put("head", this._head(stage, a, open, busy));
     this._put("bar", `<div class="bar${busy || ["armement", "desarmement", "entree"].includes(stage) ? " run" : ""}"><i></i></div>`);
     if (this._config.compact) {
@@ -248,17 +219,18 @@ class AlarmeCard extends HTMLElement {
 
   _head(stage, a, open, busy) {
     const last = a.history[0]?.kind === stage ? a.history[0] : null;
-    const when = last ? `<div>${since(last.at)}</div>${last.by ? `<div class="rec">Par ${esc(last.by)}</div>` : ""}` : "";
-    const big = (small, text, rest = "") => `${small ? `<div class="rec">${small}</div>` : ""}<div class="big">${text}</div>${rest}`;
-    if (busy) return big("", busy === "disarm" ? "Désarmement demandé" : `Mode ${MODES[busy]} demandé`, "<div>En attente de l'alarme</div>");
+    const when = last ? `${since(last.at)}${last.by ? `, par ${esc(last.by)}` : ""}` : "";
+    const names = (l) => `Ouvert : ${esc(join(l))}`;
+    const text = (title, sub) => `<div class="big">${title}</div>${sub ? `<div class="sub">${sub}</div>` : ""}`;
+    if (busy) return text(busy === "disarm" ? "Désarmement demandé" : `Mode ${MODES[busy]} demandé`, "En attente de l'alarme");
     switch (stage) {
-      case "desarmee": return big("", "Désarmée", when);
-      case "armement": return big("", "Armement en cours", `<div>${open.length ? `Encore ouvert : ${esc(join(open.map((o) => o.name)))}` : "Tu peux sortir"}</div>`);
-      case "desarmement": return big("", "Désarmement en cours");
-      case "entree": return big("Entrée détectée", "Désarme maintenant");
-      case "declenchee": return big("", "Alarme déclenchée", `${when}${last?.open.length ? `<div class="rec">Ouvert : ${esc(join(last.open))}</div>` : ""}`);
-      case "indisponible": return big("", "L'alarme ne répond pas", "<div>Son état est inconnu</div>");
-      default: return big(ARMED[stage], "Armée", when);
+      case "desarmee": return text("Désarmée", when);
+      case "armement": return text("Armement en cours", open.length ? names(open.map((o) => o.name)) : "Tu peux sortir");
+      case "desarmement": return text("Désarmement en cours");
+      case "entree": return text("Désarme maintenant", "Entrée détectée");
+      case "declenchee": return text("Alarme déclenchée", last?.open.length ? names(last.open) : when);
+      case "indisponible": return text("L'alarme ne répond pas", "Son état est inconnu");
+      default: return text(`Armée, ${ARMED[stage].replace("Mode ", "")}`, when);
     }
   }
 
@@ -267,10 +239,10 @@ class AlarmeCard extends HTMLElement {
     const failed = a.failed ? `<div class="warn">${esc(a.failed)}</div>` : "";
     const code = a.needs_code ? `<div class="warn"><div><b>Ton alarme demande un code</b><br>Ajoute-le dans les réglages de l'intégration.</div>${this._link()}</div>` : "";
     if (stage === "indisponible") return `${failed}<p class="note">Vérifie l'intégration de ton alarme (${esc(a.panel)}).</p>`;
-    const tile = (cls, icon, title, sub, data) => `<button class="mode ${cls}" ${data}${busy ? " disabled" : ""}><i>${icon}</i><span><b>${title}</b><span>${sub}</span></span></button>`;
+    const tile = (cls, icon, title, sub, data) => `<button class="mode ${cls}" ${data}${busy ? " disabled" : ""}><i>${icon}</i><span><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}</span></button>`;
     if (stage !== "desarmee") {
       const urgent = ["declenchee", "entree"].includes(stage);
-      return `${failed}${code}<div class="modes">${tile(urgent ? "now" : "off", ICONS.off, stage === "armement" ? "Annuler l'armement" : "Désarmer", stage === "declenchee" ? "Arrêter l'alarme" : stage === "entree" ? "Avant que l'alarme sonne" : stage === "armement" ? "L'alarme restera désarmée" : "Un appui suffit", 'data-do="disarm"')}</div>`;
+      return `${failed}${code}<div class="modes">${tile(urgent ? "now" : "off", ICONS.off, stage === "armement" ? "Annuler l'armement" : "Désarmer", stage === "declenchee" ? "Arrêter l'alarme" : stage === "entree" ? "Avant que l'alarme sonne" : "", 'data-do="disarm"')}</div>`;
     }
     if (this._ask) {
       const names = this._blocking(this._ask).map((o) => o.name);

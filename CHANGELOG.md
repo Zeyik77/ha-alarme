@@ -1,5 +1,10 @@
 # Versions
 
+## 1.2.0
+
+- Bannière près de trois fois moins haute, avec un bouclier entouré d'un segment par ouverture (rouge si elle est ouverte).
+- Textes inutiles retirés sous les boutons « Désarmer » et « Annuler l'armement ».
+
 ## 1.1.0
 
 - Nouveau visuel : un paysage différent pour chaque état, de jour comme de nuit.
