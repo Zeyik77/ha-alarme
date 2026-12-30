@@ -14,7 +14,7 @@ from homeassistant.helpers import selector as sel
 
 from .const import (
     CONF_CODE, CONF_CRITICAL, CONF_DELAY, CONF_IGNORED, CONF_MODES, CONF_NIGHT, CONF_NOTIFY, CONF_OPENINGS, CONF_PANEL,
-    CONF_PERSONS, DEFAULTS, DOMAIN, MODES, SECTION_MORE,
+    CONF_PERSONS, CONF_SIREN, DEFAULTS, DOMAIN, MODES, SECTION_MORE,
 )
 
 
@@ -54,6 +54,9 @@ def _schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema:
             ),
             optional(CONF_NIGHT): sel.TimeSelector(),
             vol.Required(CONF_CRITICAL, default=values[CONF_CRITICAL]): sel.BooleanSelector(),
+            optional(CONF_SIREN): sel.EntitySelector(
+                sel.EntitySelectorConfig(domain=[PANEL_DOMAIN, "binary_sensor"])
+            ),
             optional(CONF_CODE): sel.TextSelector(sel.TextSelectorConfig(type=sel.TextSelectorType.PASSWORD)),
         }), {"collapsed": True}),
     })
@@ -62,7 +65,7 @@ def _schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema:
 def _flat(user_input: dict[str, Any]) -> dict[str, Any]:
     """Sort les champs de la section repliable. Un champ vidé n'est pas renvoyé par le formulaire."""
     more = user_input.pop(SECTION_MORE, {})
-    return {CONF_NIGHT: "", CONF_CODE: "", **user_input, **more}
+    return {CONF_NIGHT: "", CONF_CODE: "", CONF_SIREN: "", **user_input, **more}
 
 
 class AlarmConfigFlow(ConfigFlow, domain=DOMAIN):

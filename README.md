@@ -36,6 +36,7 @@ compact: false   # true : en-tête et boutons seulement
 - **Oubli en partant** : quand plus personne n'est à la maison et que l'alarme est désarmée, avec un bouton pour armer.
 - **Rappel du soir** : facultatif, à l'heure choisie.
 - **Déclenchement** : alerte critique, qui sonne même en silencieux. Sur iPhone, les alertes critiques doivent être autorisées pour l'application Home Assistant. Désarmer depuis la notification exige de déverrouiller l'iPhone. L'alerte se répète chaque minute, une heure au plus, jusqu'au désarmement ou à « J'ai vu ».
+- **Aegis for Ajax sans notifications push (FCM)** : l'alarme n'indique alors pas qu'elle sonne. Ajouter l'intégration SIA de Home Assistant, puis choisir son entité `alarm_control_panel` dans les réglages, sous « Autre entité qui signale le déclenchement ». Un signal d'ouverture de boîtier est ignoré quand l'alarme est désarmée.
 - **Connexion perdue** : quand l'alarme ne répond plus à Home Assistant depuis 5 minutes, puis à son retour. Une coupure d'Internet à la maison bloque aussi cette notification.
 
 Ces notifications ont besoin de Home Assistant et d'Internet : garder aussi celles de l'application de l'alarme.

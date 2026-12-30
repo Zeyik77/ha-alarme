@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const DOMAIN = "alarme";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
@@ -253,7 +253,8 @@ class AlarmeCard extends HTMLElement {
   }
 
   _controls(stage, a, busy) {
-    const failed = a.failed ? `<div class="warn">${esc(a.failed)}</div>` : "";
+    const lost = a.siren_lost ? '<div class="warn"><div><b>Liaison avec la centrale coupée</b><br>Un déclenchement ne serait pas signalé ici.</div></div>' : "";
+    const failed = `${lost}${a.failed ? `<div class="warn">${esc(a.failed)}</div>` : ""}`;
     const code = a.needs_code ? `<div class="warn"><div><b>Ton alarme demande un code</b><br>Ajoute-le dans les réglages de l'intégration.</div>${this._link()}</div>` : "";
     if (stage === "indisponible") return `${failed}<p class="note">Vérifie l'intégration de ton alarme (${esc(a.panel)}).</p>`;
     const seen = a.alert && stage !== "desarmee" ? `<div class="warn"><div><b>Alarme déclenchée à ${clock(a.alert)}</b><br>L'alerte se répète sur les téléphones.</div><button class="ghost" data-do="seen">J'ai vu, arrêter les alertes</button></div>` : "";
@@ -316,6 +317,7 @@ class AlarmeCard extends HTMLElement {
       ["Oubli en partant", a.persons && a.phones ? `Après ${a.delay} min` : "Non"],
       ["Rappel du soir", a.night && a.phones ? a.night.replace(":", " h ") : "Non"],
       ["Alerte critique", a.critical && a.phones ? "Oui" : "Non"],
+      ["Déclenchement signalé par", a.siren ? (a.siren_lost ? "Liaison coupée" : "Une autre entité") : "Ton alarme"],
       ["Ouvertures surveillées", a.openings.length || "Aucune"],
     ];
     return `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>

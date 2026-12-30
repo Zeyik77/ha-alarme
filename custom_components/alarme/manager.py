@@ -20,8 +20,9 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     ACTION_ARM, ACTION_DISARM, ACTION_FORCE, ACTION_SEEN, CONF_CODE, CONF_CRITICAL, CONF_DELAY, CONF_IGNORED, CONF_MODES,
-    CONF_NIGHT, CONF_NOTIFY, CONF_OPENINGS, CONF_PANEL, CONF_PERSONS, CONFIRM_SECONDS, DEFAULTS, DOMAIN, EVENT, HISTORY,
-    MODES, OFFLINE_SECONDS, REPEAT_MAX, REPEAT_SECONDS, STABLE, STAGES, UNAVAILABLE,
+    CONF_NIGHT, CONF_NOTIFY, CONF_OPENINGS, CONF_PANEL, CONF_PERSONS, CONF_SIREN, CONFIRM_SECONDS, DEFAULTS, DOMAIN,
+    EVENT, HISTORY, MODES, OFFLINE_SECONDS, REPEAT_MAX, REPEAT_SECONDS, SEEN_SECONDS, STABLE, STAGES, TAMPER_CODES,
+    UNAVAILABLE,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -42,6 +43,11 @@ class AlarmManager:
         self.hass = hass
         self.entry = entry
         self.panel: str = entry.options[CONF_PANEL]
+        siren = self.option(CONF_SIREN)
+        self.siren: str = "" if siren == self.panel else siren
+        self.sounding = False  # déclenchement signalé par `siren`, retenu jusqu'au désarmement
+        self._mark: str | None = None  # dernier signal de `siren` déjà traité
+        self._seen_at: str | None = None
         self.store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.history: list[dict[str, Any]] = []  # du plus récent au plus ancien
         self.last: str | None = None  # dernier état stable connu, y compris avant un redémarrage
@@ -67,11 +73,15 @@ class AlarmManager:
         if data and data["panel"] == self.panel:
             self.history, self.last, self.reminded = data["history"], data["last"], data["reminded"]
             self.alert, self.offline = data.get("alert"), data.get("offline")
+            self._seen_at = data.get("seen_at")
+            if data.get("siren") == self.siren:
+                self.sounding, self._mark = data.get("sounding", False), data.get("mark")
 
     @callback
     def async_start(self) -> None:
         self._unsubs += [
             async_track_state_change_event(self.hass, [self.panel], self._on_panel),
+            async_track_state_change_event(self.hass, [self.siren] if self.siren else [], self._on_siren),
             async_track_state_change_event(self.hass, self.option(CONF_OPENINGS), self._on_opening),
             async_track_state_change_event(self.hass, self.option(CONF_PERSONS), self._on_person),
             self.hass.bus.async_listen("mobile_app_notification_action", self._on_action),
@@ -86,6 +96,11 @@ class AlarmManager:
         """Rattrape ce qui a changé pendant l'arrêt."""
         if state := self.hass.states.get(self.panel):
             await self._changed(None, state)
+        state = self.hass.states.get(self.siren) if self.siren else None
+        if self._mark is None:  # réglage tout neuf : un déclenchement déjà affiché est du passé
+            self._mark = self._signal(state) if state else ""
+        elif state:
+            self._read_siren(state)
         self._schedule_repeat()
         self._watch_link()
         self._watch_departure()
@@ -114,7 +129,8 @@ class AlarmManager:
     def data(self) -> dict[str, Any]:
         return {
             "panel": self.panel, "history": self.history, "last": self.last, "reminded": self.reminded,
-            "alert": self.alert, "offline": self.offline,
+            "alert": self.alert, "offline": self.offline, "seen_at": self._seen_at,
+            "siren": self.siren, "sounding": self.sounding, "mark": self._mark,
         }
 
     def _save(self) -> None:
@@ -128,6 +144,11 @@ class AlarmManager:
 
     @property
     def stage(self) -> str:
+        return "declenchee" if self.sounding else self.panel_stage
+
+    @property
+    def panel_stage(self) -> str:
+        """État de l'alarme elle-même, sans le signal de l'autre entité."""
         state = self.hass.states.get(self.panel)
         return STAGES.get(state.state, UNAVAILABLE) if state else UNAVAILABLE
 
@@ -177,7 +198,7 @@ class AlarmManager:
     # --- commandes ----------------------------------------------------------------------------------------------
 
     async def async_arm(self, mode: str, force: bool = False, context: Context | None = None, phone: bool = False) -> None:
-        if mode not in self._supported() and self.stage != UNAVAILABLE:
+        if mode not in self._supported() and self.panel_stage != UNAVAILABLE:
             raise ServiceValidationError(f"L'alarme ne propose pas le mode {MODES[mode][0]}")
         if not force and (names := self.open_names(mode)):
             raise ServiceValidationError(f"Encore ouvert : {join(names)}")
@@ -198,7 +219,7 @@ class AlarmManager:
     async def _command(
         self, what: str, service: str, context: Context | None, phone: bool, domain: str = PANEL_DOMAIN
     ) -> None:
-        if self.stage == UNAVAILABLE:
+        if self.panel_stage == UNAVAILABLE:
             raise ServiceValidationError("L'alarme ne répond pas")
         if self.needs_code:
             raise ServiceValidationError("L'alarme demande un code : ajoute-le dans les réglages de l'intégration")
@@ -214,7 +235,7 @@ class AlarmManager:
         data = {"entity_id": self.panel}
         if code := self.option(CONF_CODE):
             data["code"] = code
-        before = self.stage
+        before = self.panel_stage
         self._running = True
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True, context=context)
@@ -225,13 +246,17 @@ class AlarmManager:
             raise
         self._running = False
         wanted = "desarmee" if what == "disarm" else STAGES[f"armed_{what}"]
-        if self.stage == wanted:
+        if self.panel_stage == wanted:
             self._settled()
         await self._catch_up(before)
+        if what == "disarm" and self.sounding and self.panel_stage == "desarmee":
+            self._disarmed(self._request["by"] if self._request else "")  # signal reçu alors que l'alarme était désarmée
+            self._save()
+            self._refresh()
 
     async def _catch_up(self, before: str) -> None:
         """Prend en compte l'état une fois la commande terminée."""
-        if self.stage != before and (state := self.hass.states.get(self.panel)):
+        if self.panel_stage != before and (state := self.hass.states.get(self.panel)):
             await self._changed(None, state)
         self._watch_departure()
         self._refresh()
@@ -299,18 +324,12 @@ class AlarmManager:
             return  # première installation : rien ne vient de se passer
         names = self.open_names()
         by = "" if stage == "declenchee" else await self._author(previous, stage, new, request)
-        self.history = [
-            {"at": dt_util.utcnow().isoformat(), "kind": stage, "by": by, "open": [] if disarmed else names},
-            *self.history,
-        ][:HISTORY]
-        self.hass.bus.async_fire(EVENT, {"kind": stage, "by": by, "open": names})
-        if stage == "declenchee":
-            self.alert = {"at": dt_util.utcnow().isoformat(), "open": names, "count": 0}
-            self._send(self._alert_payload())
-            self._schedule_repeat()
-        elif disarmed and (previous == "declenchee" or self.alert):
-            self._stop_alert()
-            self._notify("✅ Alarme arrêtée", f"Désarmée{f' par {by}' if by else ''} à {self._clock()}.", _ALERT)
+        if stage != "declenchee":
+            self._record(stage, by, [] if disarmed else names)
+        elif not self.sounding:  # sinon, déjà signalé par l'autre entité
+            self._triggered()
+        if disarmed and (previous == "declenchee" or self.alert or self.sounding):
+            self._disarmed(by)
         if not disarmed:
             self.reminded = False
             self._clear(_REMINDER)
@@ -318,6 +337,66 @@ class AlarmManager:
                 label = next((n for m, (n, *_r) in MODES.items() if STAGES[f"armed_{m}"] == stage), "")
                 self._notify("🔒 Alarme armée", f"Mode {label}, à {self._clock()}.", _REMINDER, quiet=True)
         self._request = None
+        self._save()
+
+    @callback
+    def _record(self, stage: str, by: str, names: list[str]) -> None:
+        self.history = [
+            {"at": dt_util.utcnow().isoformat(), "kind": stage, "by": by, "open": names}, *self.history,
+        ][:HISTORY]
+        self.hass.bus.async_fire(EVENT, {"kind": stage, "by": by, "open": names})
+
+    @callback
+    def _triggered(self) -> None:
+        names = self.open_names()
+        self._record("declenchee", "", names)
+        self.alert = {"at": dt_util.utcnow().isoformat(), "open": names, "count": 0}
+        self._send(self._alert_payload())
+        self._schedule_repeat()
+
+    @callback
+    def _disarmed(self, by: str) -> None:
+        """Fin d'un déclenchement."""
+        self.sounding = False
+        self._seen_at = None
+        self._stop_alert()
+        self._notify("✅ Alarme arrêtée", f"Désarmée{f' par {by}' if by else ''} à {self._clock()}.", _ALERT)
+
+    # --- déclenchement signalé par une autre entité (SIA) -----------------------------------------------------------
+
+    @callback
+    def _on_siren(self, event: Event) -> None:
+        if new := event.data["new_state"]:
+            self._read_siren(new)
+        self._watch_link()
+        self._refresh()
+
+    @staticmethod
+    def _signal(state: State) -> str:
+        """Identifie un signal. Un second détecteur ne change pas l'état, seulement l'heure du message."""
+        if state.state not in ("triggered", STATE_ON):
+            return ""
+        return f"{state.attributes.get('last_timestamp')}|{state.attributes.get('last_id')}"
+
+    @callback
+    def _read_siren(self, state: State) -> None:
+        if state.state in _SILENT:
+            return  # coupure : le dernier signal traité reste la référence
+        mark = self._signal(state)
+        known, self._mark = mark == self._mark, mark
+        self._save()
+        if known or not mark:
+            return
+        off = self.panel_stage == "desarmee"
+        if off and state.attributes.get("last_code") in TAMPER_CODES:
+            return
+        if self.sounding or self.panel_stage == "declenchee":
+            return
+        seen = dt_util.parse_datetime(self._seen_at) if self._seen_at else None
+        if seen and (dt_util.utcnow() - seen).total_seconds() < SEEN_SECONDS:
+            return
+        self.sounding = True
+        self._triggered()
         self._save()
 
     async def _author(self, previous: str, stage: str, state: State, request: dict[str, Any] | None) -> str:
@@ -370,23 +449,31 @@ class AlarmManager:
             return
         at = self._clock(self.alert["at"])
         self._stop_alert()
+        self.sounding = False
+        self._seen_at = dt_util.utcnow().isoformat()
         self._save()
         self._refresh()
         by = await self._user(context.user_id if context else None)
         self._notify(
-            "🚨 Alarme déclenchée", f"Déclenchée à {at}. Vu{f' par {by}' if by else ''}, l'alarme n'est pas désarmée.",
+            "🚨 Alarme déclenchée", f"Déclenchée à {at}. Vu{f' par {by}' if by else ''}, sans désarmer.",
             _ALERT, quiet=True,
         )
 
     # --- connexion avec l'alarme ----------------------------------------------------------------------------------
 
+    @property
+    def siren_lost(self) -> bool:
+        """L'autre entité est coupée. « Inconnu » est normal tant qu'elle n'a encore rien reçu."""
+        state = self.hass.states.get(self.siren) if self.siren else None
+        return bool(self.siren) and (not state or state.state == STATE_UNAVAILABLE)
+
     @callback
     def _watch_link(self) -> None:
-        if self.stage != UNAVAILABLE:
+        if self.panel_stage != UNAVAILABLE and not self.siren_lost:
             self._stop_link()
             if self.offline:
                 since, self.offline = self.offline, None
-                label = self._label(self.stage)
+                label = self._label(self.panel_stage)
                 self._notify(
                     "📡 Alarme de nouveau joignable", f"Coupure de {self._clock(since)} à {self._clock()}. État : {label}.",
                     _LINK, quiet=True,
@@ -400,6 +487,15 @@ class AlarmManager:
     def _link_lost(self, _: datetime) -> None:
         self._link = None
         self.offline = (self._lost_at or dt_util.utcnow()).isoformat()
+        if self.panel_stage != UNAVAILABLE:
+            self._notify(
+                "📡 Liaison avec la centrale coupée",
+                f"Plus aucun message depuis {self._clock(self.offline)} : un déclenchement ne serait pas signalé ici."
+                " Vérifie l'application de l'alarme.",
+                _LINK,
+            )
+            self._save()
+            return
         known = f" Dernier état connu : {self._label(self.last)}." if self.last else ""
         self._notify(
             "📡 L'alarme ne répond plus",

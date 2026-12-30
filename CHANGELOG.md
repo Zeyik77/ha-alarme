@@ -1,5 +1,10 @@
 # Versions
 
+## 1.0.1
+
+- Nouveau réglage : une autre entité peut signaler le déclenchement, par exemple celle de l'intégration SIA quand l'intégration de l'alarme ne le fait pas.
+- Notification et message sur la carte si cette liaison est coupée.
+
 ## 1.0.0
 
 Première version.

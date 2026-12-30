@@ -25,12 +25,14 @@
               "delay": "Reminder after the last departure",
               "night": "Evening reminder if not armed",
               "critical": "Critical alert when the alarm goes off",
-              "panel_code": "Alarm code"
+              "panel_code": "Alarm code",
+              "siren": "Another entity that reports the alarm going off"
             },
             "data_description": {
               "night": "Empty: no reminder.",
               "critical": "Plays at full volume, even in silent or Focus mode.",
-              "panel_code": "Only if your alarm asks for one. The card uses it without asking again."
+              "panel_code": "Only if your alarm asks for one. The card uses it without asking again.",
+              "siren": "For example the SIA integration's, if your alarm does not say when it goes off. Empty: your alarm does."
             }
           }
         }
@@ -66,12 +68,14 @@
               "delay": "Reminder after the last departure",
               "night": "Evening reminder if not armed",
               "critical": "Critical alert when the alarm goes off",
-              "panel_code": "Alarm code"
+              "panel_code": "Alarm code",
+              "siren": "Another entity that reports the alarm going off"
             },
             "data_description": {
               "night": "Empty: no reminder.",
               "critical": "Plays at full volume, even in silent or Focus mode.",
-              "panel_code": "Only if your alarm asks for one. The card uses it without asking again."
+              "panel_code": "Only if your alarm asks for one. The card uses it without asking again.",
+              "siren": "For example the SIA integration's, if your alarm does not say when it goes off. Empty: your alarm does."
             }
           }
         }

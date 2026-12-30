@@ -4,7 +4,7 @@ from homeassistant.components.alarm_control_panel import AlarmControlPanelEntity
 from homeassistant.const import Platform
 
 DOMAIN = "alarme"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
 
 CARD_FILE = "alarme-card.js"
@@ -20,11 +20,12 @@ CONF_DELAY = "delay"  # minutes après le dernier départ
 CONF_NIGHT = "night"  # heure du rappel du soir, vide pour aucun
 CONF_CRITICAL = "critical"
 CONF_CODE = "panel_code"
+CONF_SIREN = "siren"  # autre entité qui signale le déclenchement (SIA), si l'alarme ne le fait pas
 SECTION_MORE = "more"
 
 DEFAULTS = {
     CONF_NOTIFY: [], CONF_OPENINGS: [], CONF_IGNORED: [], CONF_MODES: ["away", "night"], CONF_PERSONS: [],
-    CONF_DELAY: 5, CONF_NIGHT: "", CONF_CRITICAL: True, CONF_CODE: "",
+    CONF_DELAY: 5, CONF_NIGHT: "", CONF_CRITICAL: True, CONF_CODE: "", CONF_SIREN: "",
 }
 
 # mode -> (nom, fonction exigée, action de Home Assistant)
@@ -54,3 +55,5 @@ HISTORY = 60
 OFFLINE_SECONDS = 300  # coupure plus courte : pas d'alerte
 REPEAT_SECONDS = 60
 REPEAT_MAX = 60  # une heure d'alertes au plus
+SEEN_SECONDS = 600  # après « J'ai vu », les nouveaux signaux du même incident ne relancent pas l'alerte
+TAMPER_CODES = {"TA", "JA"}  # SIA : ouverture d'un boîtier, normale quand on change une pile alarme désarmée

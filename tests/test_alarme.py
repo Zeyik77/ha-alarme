@@ -444,6 +444,107 @@ async def test_link_removed(ha, phone, freezer):
     assert "ne répond plus" in shown(phone)[0]["title"]
 
 
+SIA = "alarm_control_panel.sia"
+
+
+async def sia(hass, state, n=0, code="BA"):
+    hass.states.async_set(SIA, state, {"last_timestamp": f"t{n}", "last_id": "1", "last_code": code} if n else {})
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_siren(ha, phone, freezer):
+    ha.states.async_set(P, "armed_away", {"supported_features": 6})
+    await sia(ha, "unknown")
+    e = await setup(ha, siren=SIA)
+    await sia(ha, "armed_away", 1, "CL")
+    assert shown(phone) == [] and attr(ha, "siren_lost") is False
+    await put(ha, DOOR, "on")
+    await sia(ha, "triggered", 2)
+    assert ha.states.get(S).state == "declenchee"
+    assert "Porte" in shown(phone)[0]["message"] and shown(phone)[0]["data"]["push"]["interruption-level"] == "critical"
+    await sia(ha, "triggered", 3)  # second détecteur, puis fin du mouvement : même incident
+    await sia(ha, "armed_away", 4, "BR")
+    assert ha.states.get(S).state == "declenchee" and len(shown(phone)) == 1
+    await later(ha, freezer, 61)
+    assert len(shown(phone)) == 2
+    assert await ha.config_entries.async_reload(e.entry_id)
+    await ha.async_block_till_done()
+    assert ha.states.get(S).state == "declenchee"
+    await put(ha, P, "disarmed")
+    assert ha.states.get(S).state == "desarmee" and "arrêtée" in shown(phone)[-1]["title"]
+    assert [h["kind"] for h in attr(ha, "history")] == ["desarmee", "declenchee"]
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_siren_seen_then_again(ha, phone, freezer):
+    ha.states.async_set(P, "armed_away", {"supported_features": 6})
+    await sia(ha, "armed_away", 1, "CL")
+    await setup(ha, siren=SIA)
+    await sia(ha, "triggered", 2)
+    await press(ha, "ALARME_VU")
+    assert ha.states.get(S).state == "absent" and attr(ha, "alert") is None
+    count = len(shown(phone))
+    await sia(ha, "triggered", 3)
+    assert len(shown(phone)) == count
+    await later(ha, freezer, 700)
+    await sia(ha, "unavailable")
+    await sia(ha, "triggered", 3)  # retour de connexion : même message
+    assert len(shown(phone)) == count
+    await sia(ha, "triggered", 4)  # plus tard, nouvel incident
+    assert len(shown(phone)) == count + 1 and ha.states.get(S).state == "declenchee"
+
+
+async def test_siren_while_disarmed(ha, phone):
+    ha.states.async_set(P, "disarmed", {"supported_features": 6})
+    calls = async_mock_service(ha, "alarm_control_panel", "alarm_disarm")
+    await sia(ha, "triggered", 1)  # vieux signal, d'avant l'installation
+    await setup(ha, siren=SIA)
+    assert ha.states.get(S).state == "desarmee"
+    await sia(ha, "triggered", 2, "TA")  # changement de pile
+    assert ha.states.get(S).state == "desarmee" and shown(phone) == []
+    await sia(ha, "triggered", 3, "PA")  # bouton panique
+    assert ha.states.get(S).state == "declenchee"
+    await press(ha, "ALARME_DESARMER")
+    assert len(calls) == 1 and ha.states.get(S).state == "desarmee" and attr(ha, "alert") is None
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_siren_and_panel(ha, phone):
+    ha.states.async_set(P, "armed_away", {"supported_features": 6})
+    await sia(ha, "armed_away", 1, "CL")
+    await setup(ha, siren=SIA)
+    await sia(ha, "triggered", 2)
+    await put(ha, P, "triggered")  # l'alarme le signale aussi : une seule alerte
+    assert len(shown(phone)) == 1 and len(attr(ha, "history")) == 1
+    await put(ha, P, "disarmed")
+    assert ha.states.get(S).state == "desarmee" and len(shown(phone)) == 2
+
+
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_siren_first_message(ha, phone):
+    """Le tout premier message reçu est un déclenchement."""
+    ha.states.async_set(P, "armed_away", {"supported_features": 6})
+    await sia(ha, "unknown")
+    await setup(ha, siren=SIA)
+    await sia(ha, "triggered", 1)
+    assert ha.states.get(S).state == "declenchee" and len(shown(phone)) == 1
+
+
+async def test_siren_lost(ha, phone, freezer):
+    ha.states.async_set(P, "disarmed", {"supported_features": 6})
+    await sia(ha, "unknown")
+    await setup(ha, siren=SIA)
+    await later(ha, freezer, 400)
+    assert shown(phone) == []
+    await sia(ha, "unavailable")
+    assert attr(ha, "siren_lost") is True and ha.states.get(S).state == "desarmee"
+    await later(ha, freezer, 301)
+    assert "Liaison" in shown(phone)[0]["title"]
+    await sia(ha, "disarmed", 1, "OP")
+    assert "joignable" in shown(phone)[1]["title"] and attr(ha, "siren_lost") is False
+
+
 def test_files():
     root = Path(__file__).parents[1] / "custom_components" / D
     assert json.loads((root / "manifest.json").read_text())["version"] == VERSION

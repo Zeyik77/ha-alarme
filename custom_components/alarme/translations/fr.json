@@ -25,12 +25,14 @@
               "delay": "Rappel après le dernier départ",
               "night": "Rappel du soir si l'alarme n'est pas armée",
               "critical": "Alerte critique si l'alarme se déclenche",
-              "panel_code": "Code de l'alarme"
+              "panel_code": "Code de l'alarme",
+              "siren": "Autre entité qui signale le déclenchement"
             },
             "data_description": {
               "night": "Vide : pas de rappel.",
               "critical": "Sonne à plein volume, même en silencieux ou en mode Concentration.",
-              "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander."
+              "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander.",
+              "siren": "Par exemple celle de l'intégration SIA, si ton alarme n'indique pas qu'elle sonne. Vide : ton alarme s'en charge."
             }
           }
         }
@@ -66,12 +68,14 @@
               "delay": "Rappel après le dernier départ",
               "night": "Rappel du soir si l'alarme n'est pas armée",
               "critical": "Alerte critique si l'alarme se déclenche",
-              "panel_code": "Code de l'alarme"
+              "panel_code": "Code de l'alarme",
+              "siren": "Autre entité qui signale le déclenchement"
             },
             "data_description": {
               "night": "Vide : pas de rappel.",
               "critical": "Sonne à plein volume, même en silencieux ou en mode Concentration.",
-              "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander."
+              "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander.",
+              "siren": "Par exemple celle de l'intégration SIA, si ton alarme n'indique pas qu'elle sonne. Vide : ton alarme s'en charge."
             }
           }
         }
