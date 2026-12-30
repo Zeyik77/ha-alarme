@@ -140,6 +140,7 @@ class AlarmManager:
             state = self.hass.states.get(entity_id)
             found.append({
                 "id": entity_id, "name": state.name if state else entity_id,
+                "kind": "window" if state and state.attributes.get("device_class") == "window" else "door",
                 "open": bool(state and state.state == STATE_ON),
                 "silent": not state or state.state in _SILENT,
                 "night_ok": entity_id in self.option(CONF_IGNORED),
