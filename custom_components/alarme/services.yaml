@@ -1,0 +1,19 @@
+arm:
+  fields:
+    mode:
+      required: true
+      selector:
+        select:
+          translation_key: modes
+          options:
+            - away
+            - night
+            - home
+            - vacation
+    force:
+      required: false
+      default: false
+      selector:
+        boolean:
+disarm:
+test_notification:

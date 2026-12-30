@@ -1,0 +1,22 @@
+{
+  "domain": "alarme",
+  "name": "Alarme",
+  "after_dependencies": [
+    "frontend",
+    "lovelace"
+  ],
+  "codeowners": [
+    "@Zeyik77"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
+  "documentation": "https://github.com/Zeyik77/ha-alarme",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Zeyik77/ha-alarme/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

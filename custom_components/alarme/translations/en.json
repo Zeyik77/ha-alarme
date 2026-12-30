@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Your alarm",
+        "description": "This integration works with an alarm that is already in Home Assistant.",
+        "data": {
+          "panel": "Your alarm",
+          "openings": "Doors and windows to check",
+          "notify": "Who to notify?",
+          "persons": "Remind to arm when these people have left"
+        },
+        "data_description": {
+          "openings": "The ones that block arming when left open.",
+          "notify": "One or more phones.",
+          "persons": "Sent when nobody is home. Empty: no reminder."
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Modes, night, delay, critical alert, code.",
+            "data": {
+              "modes": "Modes shown on the card",
+              "ignored_night": "May stay open at night",
+              "delay": "Reminder after the last departure",
+              "night": "Evening reminder if not armed",
+              "critical": "Critical alert when the alarm goes off",
+              "panel_code": "Alarm code"
+            },
+            "data_description": {
+              "night": "Empty: no reminder.",
+              "critical": "Plays at full volume, even in silent or Focus mode.",
+              "panel_code": "Only if your alarm asks for one. The card uses it without asking again."
+            }
+          }
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already installed.",
+      "no_panel": "No alarm found in Home Assistant. Add your alarm's own integration first."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "panel": "Your alarm",
+          "openings": "Doors and windows to check",
+          "notify": "Who to notify?",
+          "persons": "Remind to arm when these people have left"
+        },
+        "data_description": {
+          "openings": "The ones that block arming when left open.",
+          "notify": "One or more phones.",
+          "persons": "Sent when nobody is home. Empty: no reminder."
+        },
+        "sections": {
+          "more": {
+            "name": "More settings",
+            "description": "Modes, night, delay, critical alert, code.",
+            "data": {
+              "modes": "Modes shown on the card",
+              "ignored_night": "May stay open at night",
+              "delay": "Reminder after the last departure",
+              "night": "Evening reminder if not armed",
+              "critical": "Critical alert when the alarm goes off",
+              "panel_code": "Alarm code"
+            },
+            "data_description": {
+              "night": "Empty: no reminder.",
+              "critical": "Plays at full volume, even in silent or Focus mode.",
+              "panel_code": "Only if your alarm asks for one. The card uses it without asking again."
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "modes": {
+      "options": {
+        "away": "Away",
+        "night": "Night",
+        "home": "Home",
+        "vacation": "Vacation"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "stage": {
+        "name": "State",
+        "state": {
+          "desarmee": "Disarmed",
+          "absent": "Armed away",
+          "nuit": "Armed night",
+          "present": "Armed home",
+          "vacances": "Armed vacation",
+          "personnalise": "Armed custom",
+          "armement": "Arming",
+          "entree": "Entry delay",
+          "desarmement": "Disarming",
+          "declenchee": "Triggered",
+          "indisponible": "Not responding"
+        }
+      }
+    },
+    "binary_sensor": {
+      "openings": {
+        "name": "Openings"
+      }
+    },
+    "button": {
+      "test": {
+        "name": "Test the alert"
+      }
+    }
+  },
+  "services": {
+    "arm": {
+      "name": "Arm",
+      "description": "Arms the alarm. Refused when a watched opening is open, unless forced.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "Mode to set."
+        },
+        "force": {
+          "name": "Arm anyway",
+          "description": "Arms despite open openings."
+        }
+      }
+    },
+    "disarm": {
+      "name": "Disarm",
+      "description": "Disarms the alarm."
+    },
+    "test_notification": {
+      "name": "Test the alert",
+      "description": "Sends the alert without touching the alarm."
+    }
+  }
+}

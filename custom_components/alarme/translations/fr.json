@@ -1,0 +1,145 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ton alarme",
+        "description": "L'intégration se branche sur une alarme déjà présente dans Home Assistant.",
+        "data": {
+          "panel": "Ton alarme",
+          "openings": "Portes et fenêtres à surveiller",
+          "notify": "Qui prévenir ?",
+          "persons": "Rappel d'armer quand ces personnes sont parties"
+        },
+        "data_description": {
+          "openings": "Celles qui bloquent l'armement si elles sont restées ouvertes.",
+          "notify": "Un ou plusieurs téléphones.",
+          "persons": "Le rappel part quand plus personne n'est à la maison. Vide : pas de rappel."
+        },
+        "sections": {
+          "more": {
+            "name": "Autres réglages",
+            "description": "Modes, nuit, délai, alerte critique, code.",
+            "data": {
+              "modes": "Modes affichés sur la carte",
+              "ignored_night": "Peuvent rester ouvertes la nuit",
+              "delay": "Rappel après le dernier départ",
+              "night": "Rappel du soir si l'alarme n'est pas armée",
+              "critical": "Alerte critique si l'alarme se déclenche",
+              "panel_code": "Code de l'alarme"
+            },
+            "data_description": {
+              "night": "Vide : pas de rappel.",
+              "critical": "Sonne à plein volume, même en silencieux ou en mode Concentration.",
+              "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander."
+            }
+          }
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Déjà installée.",
+      "no_panel": "Aucune alarme trouvée dans Home Assistant. Ajoute d'abord l'intégration de ton alarme."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages",
+        "data": {
+          "panel": "Ton alarme",
+          "openings": "Portes et fenêtres à surveiller",
+          "notify": "Qui prévenir ?",
+          "persons": "Rappel d'armer quand ces personnes sont parties"
+        },
+        "data_description": {
+          "openings": "Celles qui bloquent l'armement si elles sont restées ouvertes.",
+          "notify": "Un ou plusieurs téléphones.",
+          "persons": "Le rappel part quand plus personne n'est à la maison. Vide : pas de rappel."
+        },
+        "sections": {
+          "more": {
+            "name": "Autres réglages",
+            "description": "Modes, nuit, délai, alerte critique, code.",
+            "data": {
+              "modes": "Modes affichés sur la carte",
+              "ignored_night": "Peuvent rester ouvertes la nuit",
+              "delay": "Rappel après le dernier départ",
+              "night": "Rappel du soir si l'alarme n'est pas armée",
+              "critical": "Alerte critique si l'alarme se déclenche",
+              "panel_code": "Code de l'alarme"
+            },
+            "data_description": {
+              "night": "Vide : pas de rappel.",
+              "critical": "Sonne à plein volume, même en silencieux ou en mode Concentration.",
+              "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander."
+            }
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "modes": {
+      "options": {
+        "away": "Absent",
+        "night": "Nuit",
+        "home": "Présent",
+        "vacation": "Vacances"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "stage": {
+        "name": "État",
+        "state": {
+          "desarmee": "Désarmée",
+          "absent": "Armée, absent",
+          "nuit": "Armée, nuit",
+          "present": "Armée, présent",
+          "vacances": "Armée, vacances",
+          "personnalise": "Armée, personnalisé",
+          "armement": "Armement en cours",
+          "entree": "Entrée détectée",
+          "desarmement": "Désarmement en cours",
+          "declenchee": "Déclenchée",
+          "indisponible": "Ne répond pas"
+        }
+      }
+    },
+    "binary_sensor": {
+      "openings": {
+        "name": "Ouvertures"
+      }
+    },
+    "button": {
+      "test": {
+        "name": "Tester l'alerte"
+      }
+    }
+  },
+  "services": {
+    "arm": {
+      "name": "Armer",
+      "description": "Arme l'alarme. Refusé si une ouverture surveillée est ouverte, sauf en forçant.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "Mode à activer."
+        },
+        "force": {
+          "name": "Armer quand même",
+          "description": "Arme malgré les ouvertures."
+        }
+      }
+    },
+    "disarm": {
+      "name": "Désarmer",
+      "description": "Désarme l'alarme."
+    },
+    "test_notification": {
+      "name": "Tester l'alerte",
+      "description": "Envoie l'alerte de déclenchement, sans toucher à l'alarme."
+    }
+  }
+}

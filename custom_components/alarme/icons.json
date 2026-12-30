@@ -1,0 +1,39 @@
+{
+  "entity": {
+    "sensor": {
+      "stage": {
+        "default": "mdi:shield-alert",
+        "state": {
+          "desarmee": "mdi:shield-home",
+          "absent": "mdi:shield-lock",
+          "nuit": "mdi:shield-moon",
+          "declenchee": "mdi:alarm-light"
+        }
+      }
+    },
+    "binary_sensor": {
+      "openings": {
+        "default": "mdi:door-closed",
+        "state": {
+          "on": "mdi:door-open"
+        }
+      }
+    },
+    "button": {
+      "test": {
+        "default": "mdi:bell-ring-outline"
+      }
+    }
+  },
+  "services": {
+    "arm": {
+      "service": "mdi:shield-lock"
+    },
+    "disarm": {
+      "service": "mdi:shield-off-outline"
+    },
+    "test_notification": {
+      "service": "mdi:bell-ring-outline"
+    }
+  }
+}
