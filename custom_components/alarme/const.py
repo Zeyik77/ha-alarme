@@ -4,7 +4,7 @@ from homeassistant.components.alarm_control_panel import AlarmControlPanelEntity
 from homeassistant.const import Platform
 
 DOMAIN = "alarme"
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
 
 CARD_FILE = "alarme-card.js"

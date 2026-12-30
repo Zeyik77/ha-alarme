@@ -1,5 +1,10 @@
 # Versions
 
+## 1.4.0
+
+- Un sélecteur Désarmée, Nuit, Absent remplace les gros boutons ; un chiffre rouge indique les ouvertures qui bloquent.
+- Une fois l'alarme armée, changer de mode demande aussi un appui maintenu.
+
 ## 1.3.0
 
 - Notification quand l'alarme ne répond plus depuis 5 minutes, puis à son retour.

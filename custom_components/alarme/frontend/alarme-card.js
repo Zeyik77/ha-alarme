@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const DOMAIN = "alarme";
 const HOLD_MS = 1000;
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -7,6 +7,8 @@ const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} e
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const MODES = { away: "Absent", night: "Nuit", home: "Présent", vacation: "Vacances" };
+const ORDER = ["home", "night", "away", "vacation"]; // du sélecteur
+const CURRENT = { absent: "away", nuit: "night", present: "home", vacances: "vacation" };
 const ARMED = { absent: "Mode Absent", nuit: "Mode Nuit", present: "Mode Présent", vacances: "Mode Vacances", personnalise: "Mode personnalisé" };
 // Couleurs de Mushroom : rouge absent, violet nuit, bleu désarmée, orange pour tout le reste.
 const [RED, PURPLE, BLUE, ORANGE] = ["#f44336", "#9c27b0", "#2196f3", "#ff9800"];
@@ -32,6 +34,7 @@ const ICONS = {
   home: line('<path d="m4 11 8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>'),
   vacation: line('<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V5h6v3M4 13h16"/>'),
 };
+ICONS.disarm = line('<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="M8.5 12 12 9l3.5 3M10 11.5V15h4v-3.5"/>');
 ICONS.off = line('<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/>');
 const DOOR = line('<path d="M4 21h16M6 21V4l9-1.5V21M15 5h3v16"/><path d="M12 12v.01"/>');
 const WINDOW = line('<rect x="4" y="3" width="16" height="17" rx="1.5"/><path d="M12 3v17M4 11h16M3 21h18"/>');
@@ -80,11 +83,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .tabs{display:flex;padding:0 8px;border-bottom:1px solid var(--line)}.tabs button{flex:1;min-height:44px;color:var(--mut);border-bottom:3px solid transparent}
 .tabs .gear{flex:0 0 52px;display:grid;place-items:center}.gear svg{width:22px;height:22px}.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--accent)}
 .body{padding:14px 16px 16px;display:grid;gap:14px}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
-.mode{--c:#ff9800;min-height:68px;padding:10px 8px;border-radius:16px;background:color-mix(in srgb,var(--c) 15%,transparent);display:flex;align-items:center;gap:9px;text-align:left;transition:transform .12s}.mode:active{transform:scale(.97)}
-.mode i{width:42px;height:42px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;flex:none}.mode svg{width:24px;height:24px}.mode b{display:block;font-size:16px;font-weight:600}.mode span span{display:block;white-space:nowrap;font-size:13px;color:var(--mut)}
-.mode.away{--c:#f44336}.mode.night{--c:#9c27b0}.mode.off{--c:#2196f3}.mode.now{--c:#ff9800;background:var(--c);color:#1c1c1c}.mode.now i{background:#fff;color:#1c1c1c}.mode.now span span{color:#1c1c1c}
-[data-hold]{position:relative;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}[data-hold]>*{position:relative}[data-hold]::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--c) 45%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .2s}[data-hold].holding::before{transform:none;transition:transform 1s linear}
+.pick{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--soft)}
+.pick button{--c:#ff9800;--on:#fff;position:relative;flex:1 1 auto;min-width:0;min-height:48px;padding:0 6px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:600;color:var(--mut);transition:background .25s,color .25s}
+.pick .disarm{--c:#2196f3}.pick .night{--c:#9c27b0}.pick .away{--c:#f44336}.pick .home,.pick .vacation{--on:#1c1c1c}
+.pick svg{width:20px;height:20px;flex:none;color:color-mix(in srgb,var(--c) 80%,var(--ink))}.pick button:disabled{opacity:.5}.pick .on,.pick .on:disabled{background:var(--c);color:var(--on);opacity:1;box-shadow:0 2px 8px color-mix(in srgb,var(--c) 45%,transparent)}.pick .on svg{color:inherit}
+.pick .wait:disabled{opacity:1;color:var(--ink);background:color-mix(in srgb,var(--c) 30%,transparent);animation:blink 1.2s ease-in-out infinite}
+.pick i{position:relative;display:grid;flex:none}.pick em{position:absolute;top:-8px;left:10px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--warn);color:#fff;font-style:normal;font-size:11px;line-height:16px;font-weight:600;text-align:center;box-shadow:0 0 0 2px var(--card)}
+.pick.many button{flex-direction:column;gap:2px;min-height:56px;font-size:12px;padding:0 2px}
+[data-hold]{overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}[data-hold]>*{position:relative}[data-hold]::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--c) 60%,transparent);transform:scaleX(0);transform-origin:left;transition:transform .2s}[data-hold].holding{color:var(--ink)}[data-hold].holding::before{transform:none;transition:transform 1s linear}
+.tip{text-align:center;margin-top:-6px}
+.cta{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;border-radius:14px;font-weight:600;font-size:16px;background:color-mix(in srgb,#2196f3 22%,transparent)}.cta svg{width:22px;height:22px}.cta.now{min-height:56px;background:#ff9800;color:#1c1c1c}
 .ghost{min-height:44px;padding:6px 14px;border-radius:12px;background:var(--soft)}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .warn{border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--moon) 20%,transparent);display:grid;gap:10px}
 .sum{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:left}.sum b{flex:1;font-weight:600}.sum>svg{width:22px;height:22px;flex:none;color:var(--mut)}.sum.on>svg:first-child{color:var(--warn)}[aria-expanded=true]>.chev{transform:rotate(180deg)}
@@ -140,7 +148,7 @@ class AlarmeCard extends HTMLElement {
 
   disconnectedCallback() { clearInterval(this._tick); this._release(); }
 
-  // Désarmer demande un appui maintenu, pour éviter un geste involontaire.
+  // Une fois l'alarme armée, tout changement demande un appui maintenu, pour éviter un geste involontaire.
   _press(e) {
     this._held = false;
     const button = e.target.closest("[data-hold]");
@@ -151,7 +159,7 @@ class AlarmeCard extends HTMLElement {
       this._held = true; // le clic qui suit le relâchement ne doit rien faire de plus
       this._release();
       window.dispatchEvent(new CustomEvent("haptic", { detail: "success" }));
-      this._send("disarm");
+      this._act(button.dataset.do, button.dataset.arg);
     }, HOLD_MS) };
   }
 
@@ -160,6 +168,13 @@ class AlarmeCard extends HTMLElement {
     clearTimeout(this._hold.timer);
     this._hold.button.classList.remove("holding");
     this._hold = null;
+    this._render();
+  }
+
+  // Arme, sauf si une ouverture bloque : la carte demande alors quoi faire.
+  _act(act, arg) {
+    if (act !== "arm" || !this._blocking(arg).length) return this._send(act, arg);
+    this._ask = arg;
     this._render();
   }
 
@@ -211,13 +226,12 @@ class AlarmeCard extends HTMLElement {
       window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
       return;
     } else if (act === "test") { if (await this._call("test_notification")) this._toast("Alerte de test envoyée"); }
-    else if (act === "arm" && this._blocking(arg).length) this._ask = arg;
     else if (act === "seen") await this._call("acknowledge");
     else if ("hold" in b.dataset && e.detail) { // appui trop court ; au clavier (detail à 0), Entrée suffit
       this._tip = true;
       clearTimeout(this._tipTimer);
       this._tipTimer = setTimeout(() => { this._tip = false; this._render(); }, 2500);
-    } else return this._send(act, arg);
+    } else return this._act(act, arg);
     this._render();
   }
 
@@ -245,7 +259,7 @@ class AlarmeCard extends HTMLElement {
     const stage = st.state in TINTS ? st.state : "indisponible";
     const open = a.openings.filter((o) => o.open);
     const busy = this._sending || a.waiting;
-    if (stage !== "desarmee" || (this._ask && !this._blocking(this._ask).length)) this._ask = null;
+    if (this._ask && (!(stage === "desarmee" || CURRENT[stage]) || CURRENT[stage] === this._ask || !this._blocking(this._ask).length)) this._ask = null;
     root.querySelector("ha-card").style.setProperty("--tint", TINTS[stage]);
     this._put("scene", scene(stage, a.openings));
     this._put("head", this._head(stage, a, open, busy));
@@ -275,28 +289,34 @@ class AlarmeCard extends HTMLElement {
     }
   }
 
-  // Un seul geste possible selon l'état : armer, ou désarmer.
   _controls(stage, a, busy) {
     const failed = a.failed ? `<div class="warn">${esc(a.failed)}</div>` : "";
     const code = a.needs_code ? `<div class="warn"><div><b>Ton alarme demande un code</b><br>Ajoute-le dans les réglages de l'intégration.</div>${this._link()}</div>` : "";
     if (stage === "indisponible") return `${failed}<p class="note">Vérifie l'intégration de ton alarme (${esc(a.panel)}).</p>`;
-    const tile = (cls, icon, title, sub, data) => `<button class="mode ${cls}" ${data}${busy ? " disabled" : ""}><i>${icon}</i><span><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}</span></button>`;
-    if (stage !== "desarmee") {
-      const urgent = ["declenchee", "entree"].includes(stage);
-      const armed = !urgent && stage !== "armement";
-      const sub = stage === "declenchee" ? "Arrêter l'alarme" : stage === "entree" ? "Avant que l'alarme sonne" : armed && this._tip ? "Maintiens le bouton appuyé" : "";
-      const seen = a.alert ? `<div class="warn"><div><b>Alarme déclenchée à ${clock(a.alert)}</b><br>L'alerte se répète sur les téléphones.</div><button class="ghost" data-do="seen">J'ai vu, arrêter les alertes</button></div>` : "";
-      return `${failed}${code}<div class="modes">${tile(urgent ? "now" : "off", ICONS.off, stage === "armement" ? "Annuler l'armement" : "Désarmer", sub, `data-do="disarm"${armed ? " data-hold" : ""}`)}</div>${seen}`;
-    }
+    const seen = a.alert && stage !== "desarmee" ? `<div class="warn"><div><b>Alarme déclenchée à ${clock(a.alert)}</b><br>L'alerte se répète sur les téléphones.</div><button class="ghost" data-do="seen">J'ai vu, arrêter les alertes</button></div>` : "";
+    const off = busy ? " disabled" : "";
+    if (stage === "declenchee" || stage === "entree") return `${failed}${code}<button class="cta now" data-do="disarm"${off}>${ICONS.off}Désarmer</button>${seen}`;
+    if (stage === "armement") return `${failed}${code}<button class="cta" data-do="disarm"${off}>${ICONS.off}Annuler l'armement</button>${seen}`;
     if (this._ask) {
       const names = this._blocking(this._ask).map((o) => o.name);
       return `${code}<div class="warn" role="alert"><div><b>Encore ouvert</b><br>${esc(join(names))}</div><div class="row"><button class="ghost" data-do="cancel">Annuler</button><button class="ghost" data-do="force" data-arg="${this._ask}">Armer quand même</button></div></div>`;
     }
-    if (!a.modes.length) return `${failed}${code}<p class="note">Ton alarme n'annonce aucun mode d'armement à Home Assistant.</p>`;
-    return `${failed}${code}<div class="modes">${a.modes.map((m) => {
-      const n = this._blocking(m).length;
-      return tile(m, ICONS[m], MODES[m], n ? `${n} ouverte${n > 1 ? "s" : ""}` : "Prêt", `data-do="arm" data-arg="${m}"`);
-    }).join("")}</div>`;
+    if (!a.modes.length && stage === "desarmee") return `${failed}${code}<p class="note">Ton alarme n'annonce aucun mode d'armement à Home Assistant.</p>`;
+    return `${failed}${code}${this._picker(stage, a, busy)}${this._tip ? '<p class="note tip" role="status">Maintiens le bouton appuyé</p>' : ""}${seen}`;
+  }
+
+  // Sélecteur : la position en couleur est l'état confirmé par l'alarme.
+  _picker(stage, a, busy) {
+    const now = stage === "desarmee" ? "disarm" : CURRENT[stage];
+    const modes = ORDER.filter((m) => a.modes.includes(m) || m === now);
+    const armed = stage !== "desarmee";
+    const button = (key, icon, label, act) => {
+      const n = key === now || key === "disarm" ? 0 : this._blocking(key).length;
+      const state = key === busy ? " wait" : key === now ? " on" : "";
+      const action = key === now ? " disabled" : ` ${act}${armed ? " data-hold" : ""}${busy || stage === "desarmement" ? " disabled" : ""}`;
+      return `<button class="${key}${state}" aria-pressed="${key === now}"${action}><i>${icon}${n ? `<em aria-label="${n} ouverture${n > 1 ? "s" : ""}">${n}</em>` : ""}</i><span>${label}</span></button>`;
+    };
+    return `<div class="pick${modes.length > 2 ? " many" : ""}" role="group" aria-label="Mode de l'alarme">${button("disarm", ICONS.disarm, armed ? "Désarmer" : "Désarmée", 'data-do="disarm"')}${modes.map((m) => button(m, ICONS[m], MODES[m], `data-do="arm" data-arg="${m}"`)).join("")}</div>`;
   }
 
   _openings(a) {
