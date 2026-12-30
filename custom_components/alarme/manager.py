@@ -383,6 +383,8 @@ class AlarmManager:
         if state.state in _SILENT:
             return  # coupure : le dernier signal traité reste la référence
         mark = self._signal(state)
+        if mark and self._mark and not state.attributes.get("last_timestamp"):
+            return  # état rendu après un redémarrage, sans l'heure du message : déjà traité
         known, self._mark = mark == self._mark, mark
         self._save()
         if known or not mark:

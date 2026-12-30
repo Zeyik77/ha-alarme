@@ -531,6 +531,25 @@ async def test_siren_first_message(ha, phone):
     assert ha.states.get(S).state == "declenchee" and len(shown(phone)) == 1
 
 
+@pytest.mark.parametrize("expected_lingering_timers", [True])
+async def test_siren_after_restart(ha, phone, freezer):
+    """Après un redémarrage, SIA rend son dernier état sans l'heure ni le numéro du message."""
+    ha.states.async_set(P, "armed_away", {"supported_features": 6})
+    await sia(ha, "armed_away", 1, "CL")
+    e = await setup(ha, siren=SIA)
+    await sia(ha, "triggered", 2)
+    await press(ha, "ALARME_VU")
+    await later(ha, freezer, 3600)
+    count = len(shown(phone))
+    await ha.config_entries.async_unload(e.entry_id)
+    await sia(ha, "triggered")
+    await ha.config_entries.async_setup(e.entry_id)
+    await ha.async_block_till_done()
+    assert len(shown(phone)) == count and ha.states.get(S).state == "absent"
+    await sia(ha, "triggered", 3)  # vrai nouveau déclenchement
+    assert len(shown(phone)) == count + 1
+
+
 async def test_siren_lost(ha, phone, freezer):
     ha.states.async_set(P, "disarmed", {"supported_features": 6})
     await sia(ha, "unknown")

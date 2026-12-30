@@ -1,5 +1,9 @@
 # Versions
 
+## 1.0.2
+
+- Un déclenchement déjà vu ne relance plus l'alerte après un redémarrage de Home Assistant.
+
 ## 1.0.1
 
 - Nouveau réglage : une autre entité peut signaler le déclenchement, par exemple celle de l'intégration SIA quand l'intégration de l'alarme ne le fait pas.

@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const DOMAIN = "alarme";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
