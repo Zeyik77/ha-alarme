@@ -1,22 +1,5 @@
 # Versions
 
-## 1.0.4
-
-- Heure du rappel au format « 22:30 », durées sans espace : « 2h05 ».
-
-## 1.0.3
-
-- Le premier onglet de la carte s'appelle « Contrôle ».
-
-## 1.0.2
-
-- Un déclenchement déjà vu ne relance plus l'alerte après un redémarrage de Home Assistant.
-
-## 1.0.1
-
-- Nouveau réglage : une autre entité peut signaler le déclenchement, par exemple celle de l'intégration SIA quand l'intégration de l'alarme ne le fait pas.
-- Notification et message sur la carte si cette liaison est coupée.
-
 ## 1.0.0
 
 Première version.
@@ -27,3 +10,4 @@ Première version.
 - Rappel quand tout le monde est parti, et rappel du soir facultatif.
 - Alerte critique en cas de déclenchement, répétée jusqu'au désarmement ou à « J'ai vu ».
 - Notification quand l'alarme ne répond plus, puis à son retour.
+- Déclenchement signalé, si besoin, par une autre entité, par exemple celle de l'intégration SIA, avec notification si cette liaison est coupée.
