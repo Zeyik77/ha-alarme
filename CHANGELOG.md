@@ -1,5 +1,9 @@
 # Versions
 
+## 1.0.1
+
+- Au-delà d'une heure, la carte indique depuis quand (« Depuis 07:20 ») au lieu d'une durée en « h ».
+
 ## 1.0.0
 
 Première version.

@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const DOMAIN = "alarme";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
@@ -20,9 +20,10 @@ const day = (iso) => {
   return n === 0 ? "aujourd'hui" : n === 1 ? "hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 };
 
+// Après une heure, l'heure de début : « Depuis 3:16 » se lirait comme une heure.
 const since = (iso) => {
   const n = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 6e4));
-  return n < 1 ? "À l'instant" : n < 60 ? `Depuis ${n} min` : n < 1440 ? `Depuis ${Math.floor(n / 60)}h${n % 60 ? `${String(n % 60).padStart(2, "0")}` : ""}` : `Depuis ${Math.floor(n / 1440)} jour${n >= 2880 ? "s" : ""}`;
+  return n < 1 ? "À l'instant" : n < 60 ? `Depuis ${n} min` : n < 2880 ? `Depuis ${{ "aujourd'hui": "", hier: "hier " }[day(iso)] ?? "avant-hier "}${clock(iso)}` : `Depuis ${Math.floor(n / 1440)} jours`;
 };
 
 /* ---------- dessins ---------- */
