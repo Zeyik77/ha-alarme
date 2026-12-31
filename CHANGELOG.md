@@ -1,5 +1,9 @@
 # Versions
 
+## 1.0.4
+
+- Heure du rappel au format « 22:30 », durées sans espace : « 2h05 ».
+
 ## 1.0.3
 
 - Le premier onglet de la carte s'appelle « Contrôle ».

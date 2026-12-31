@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.0.3";
+const VERSION = "1.0.4";
 const DOMAIN = "alarme";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
@@ -22,7 +22,7 @@ const day = (iso) => {
 
 const since = (iso) => {
   const n = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 6e4));
-  return n < 1 ? "À l'instant" : n < 60 ? `Depuis ${n} min` : n < 1440 ? `Depuis ${Math.floor(n / 60)} h${n % 60 ? ` ${String(n % 60).padStart(2, "0")}` : ""}` : `Depuis ${Math.floor(n / 1440)} jour${n >= 2880 ? "s" : ""}`;
+  return n < 1 ? "À l'instant" : n < 60 ? `Depuis ${n} min` : n < 1440 ? `Depuis ${Math.floor(n / 60)}h${n % 60 ? `${String(n % 60).padStart(2, "0")}` : ""}` : `Depuis ${Math.floor(n / 1440)} jour${n >= 2880 ? "s" : ""}`;
 };
 
 /* ---------- dessins ---------- */
@@ -315,7 +315,7 @@ class AlarmeCard extends HTMLElement {
     const rows = [
       ["Téléphones prévenus", a.phones || "Aucun"],
       ["Oubli en partant", a.persons && a.phones ? `Après ${a.delay} min` : "Non"],
-      ["Rappel du soir", a.night && a.phones ? a.night.replace(":", " h ") : "Non"],
+      ["Rappel du soir", a.night && a.phones ? a.night.slice(0, 5) : "Non"],
       ["Alerte critique", a.critical && a.phones ? "Oui" : "Non"],
       ["Déclenchement signalé par", a.siren ? (a.siren_lost ? "Liaison coupée" : "Une autre entité") : "Ton alarme"],
       ["Ouvertures surveillées", a.openings.length || "Aucune"],
