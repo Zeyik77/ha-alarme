@@ -18,18 +18,22 @@
         "sections": {
           "more": {
             "name": "Autres réglages",
-            "description": "Modes, nuit, délai, alerte critique, code.",
+            "description": "Modes, rappels, alerte critique, code.",
             "data": {
               "modes": "Modes affichés sur la carte",
               "ignored_night": "Peuvent rester ouvertes la nuit",
               "delay": "Rappel après le dernier départ",
               "night": "Rappel du soir si l'alarme n'est pas armée",
+              "morning": "Rappel du matin si l'alarme est encore armée",
+              "every": "Répéter les rappels du soir et du matin toutes les",
               "critical": "Alerte critique si l'alarme se déclenche",
               "panel_code": "Code de l'alarme",
               "siren": "Autre entité qui signale le déclenchement"
             },
             "data_description": {
               "night": "Vide : pas de rappel.",
+              "morning": "Vide : pas de rappel. Seulement en mode Nuit ou Présent.",
+              "every": "Jusqu'à ce que ce soit fait, six heures au plus. 0 : un seul rappel.",
               "critical": "Sonne à plein volume, même en silencieux ou en mode Concentration.",
               "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander.",
               "siren": "Par exemple celle de l'intégration SIA, si ton alarme n'indique pas qu'elle sonne. Vide : ton alarme s'en charge."
@@ -61,18 +65,22 @@
         "sections": {
           "more": {
             "name": "Autres réglages",
-            "description": "Modes, nuit, délai, alerte critique, code.",
+            "description": "Modes, rappels, alerte critique, code.",
             "data": {
               "modes": "Modes affichés sur la carte",
               "ignored_night": "Peuvent rester ouvertes la nuit",
               "delay": "Rappel après le dernier départ",
               "night": "Rappel du soir si l'alarme n'est pas armée",
+              "morning": "Rappel du matin si l'alarme est encore armée",
+              "every": "Répéter les rappels du soir et du matin toutes les",
               "critical": "Alerte critique si l'alarme se déclenche",
               "panel_code": "Code de l'alarme",
               "siren": "Autre entité qui signale le déclenchement"
             },
             "data_description": {
               "night": "Vide : pas de rappel.",
+              "morning": "Vide : pas de rappel. Seulement en mode Nuit ou Présent.",
+              "every": "Jusqu'à ce que ce soit fait, six heures au plus. 0 : un seul rappel.",
               "critical": "Sonne à plein volume, même en silencieux ou en mode Concentration.",
               "panel_code": "Seulement si ton alarme en demande un. La carte s'en sert sans te le redemander.",
               "siren": "Par exemple celle de l'intégration SIA, si ton alarme n'indique pas qu'elle sonne. Vide : ton alarme s'en charge."

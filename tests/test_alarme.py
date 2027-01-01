@@ -205,6 +205,83 @@ async def test_night(ha, phone, freezer):
     assert len(shown(phone)) == count  # déjà armée
 
 
+async def at(hass, freezer, day, hour, minute):
+    freezer.move_to(datetime(2026, 12, day, hour, minute, tzinfo=TZ))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_night_repeats(ha, phone, freezer):
+    await panel(ha)
+    e = await setup(ha, night="21:30:00")
+    for n, (h, m) in enumerate([(21, 30), (21, 45), (22, 0)], 1):
+        await at(ha, freezer, 29, h, m)
+        assert len(shown(phone)) == n
+    await at(ha, freezer, 29, 22, 7)
+    assert len(shown(phone)) == 3  # entre deux rappels
+    await native(ha, "alarm_arm_night")
+    await at(ha, freezer, 29, 22, 15)
+    assert len(shown(phone)) == 3  # armée
+    await native(ha, "alarm_disarm")
+    await at(ha, freezer, 29, 22, 30)
+    assert len(shown(phone)) == 4
+    await press(ha, "ALARME_PAUSE|soir")
+    assert phone[-1].data["message"] == "clear_notification"
+    await ha.config_entries.async_reload(e.entry_id)  # retenu après un redémarrage
+    await at(ha, freezer, 29, 23, 45)
+    await at(ha, freezer, 30, 0, 15)
+    assert len(shown(phone)) == 4
+    await at(ha, freezer, 30, 21, 30)
+    assert len(shown(phone)) == 5  # le lendemain, de nouveau
+    await at(ha, freezer, 31, 0, 0)
+    assert len(shown(phone)) == 6  # passe minuit
+    await at(ha, freezer, 31, 3, 30)
+    assert len(shown(phone)) == 6  # six heures au plus
+    await put(ha, "person.a", "not_home")
+    await put(ha, "person.b", "not_home")
+    await at(ha, freezer, 31, 21, 30)
+    assert [n["message"] for n in shown(phone)[6:]] == ["Tout le monde est parti."]  # maison vide : rien de plus
+
+
+async def test_night_once(ha, phone, freezer):
+    await panel(ha)
+    await setup(ha, night="21:30:00", every=0)
+    await at(ha, freezer, 29, 21, 30)
+    await at(ha, freezer, 29, 21, 45)
+    assert len(shown(phone)) == 1 and len(shown(phone)[0]["data"]["actions"]) == 1
+
+
+async def test_morning(ha, phone, freezer):
+    await panel(ha)
+    await setup(ha, night="", morning="07:00:00")
+    await at(ha, freezer, 30, 7, 0)
+    assert not shown(phone)  # désarmée
+    await native(ha, "alarm_arm_night")
+    await at(ha, freezer, 30, 7, 15)
+    await at(ha, freezer, 30, 7, 30)
+    assert len(shown(phone)) == 2 and "encore armée" in shown(phone)[-1]["title"]
+    disarm, pause = shown(phone)[-1]["data"]["actions"]
+    assert disarm["authenticationRequired"] and pause["action"] == "ALARME_PAUSE|matin"
+    await press(ha, disarm["action"])
+    assert ha.states.get(S).state == "desarmee" and "désarmée" in shown(phone)[-1]["title"]
+    await native(ha, "alarm_arm_night")
+    await at(ha, freezer, 30, 22, 0)
+    await press(ha, disarm["action"])
+    assert ha.states.get(S).state == "nuit"  # notification du matin, touchée le soir
+    await at(ha, freezer, 31, 7, 0)
+    count = len(shown(phone))
+    await press(ha, pause["action"])
+    await at(ha, freezer, 31, 7, 15)
+    assert len(shown(phone)) == count
+    await native(ha, "alarm_disarm")
+    assert phone[-1].data["message"] == "clear_notification"
+    await native(ha, "alarm_arm_away")
+    freezer.move_to(datetime(2027, 1, 1, 7, 0, tzinfo=TZ))
+    async_fire_time_changed(ha)
+    await ha.async_block_till_done()
+    assert len(shown(phone)) == count  # Absent : jamais de rappel du matin
+
+
 @pytest.mark.parametrize("expected_lingering_timers", [True])  # minuterie de l'alarme de démonstration
 async def test_trigger(ha, phone):
     await panel(ha)
@@ -372,7 +449,7 @@ async def test_flow(ha):
     r = await ha.config_entries.options.async_init(e.entry_id)
     r = await ha.config_entries.options.async_configure(r["flow_id"], {"panel": P, "persons": [], "more": {}})
     await ha.async_block_till_done()
-    assert e.options["night"] == "" and attr(ha, "persons") == 0
+    assert e.options["night"] == e.options["morning"] == "" and e.options["every"] == 15 and attr(ha, "persons") == 0
     assert await ha.config_entries.async_remove(e.entry_id)
     await ha.async_block_till_done()
     assert ha.states.get(S) is None

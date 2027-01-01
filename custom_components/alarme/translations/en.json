@@ -18,18 +18,22 @@
         "sections": {
           "more": {
             "name": "More settings",
-            "description": "Modes, night, delay, critical alert, code.",
+            "description": "Modes, reminders, critical alert, code.",
             "data": {
               "modes": "Modes shown on the card",
               "ignored_night": "May stay open at night",
               "delay": "Reminder after the last departure",
               "night": "Evening reminder if not armed",
+              "morning": "Morning reminder if still armed",
+              "every": "Repeat evening and morning reminders every",
               "critical": "Critical alert when the alarm goes off",
               "panel_code": "Alarm code",
               "siren": "Another entity that reports the alarm going off"
             },
             "data_description": {
               "night": "Empty: no reminder.",
+              "morning": "Empty: no reminder. Only in Night or Home mode.",
+              "every": "Until it is done, six hours at most. 0: only once.",
               "critical": "Plays at full volume, even in silent or Focus mode.",
               "panel_code": "Only if your alarm asks for one. The card uses it without asking again.",
               "siren": "For example the SIA integration's, if your alarm does not say when it goes off. Empty: your alarm does."
@@ -61,18 +65,22 @@
         "sections": {
           "more": {
             "name": "More settings",
-            "description": "Modes, night, delay, critical alert, code.",
+            "description": "Modes, reminders, critical alert, code.",
             "data": {
               "modes": "Modes shown on the card",
               "ignored_night": "May stay open at night",
               "delay": "Reminder after the last departure",
               "night": "Evening reminder if not armed",
+              "morning": "Morning reminder if still armed",
+              "every": "Repeat evening and morning reminders every",
               "critical": "Critical alert when the alarm goes off",
               "panel_code": "Alarm code",
               "siren": "Another entity that reports the alarm going off"
             },
             "data_description": {
               "night": "Empty: no reminder.",
+              "morning": "Empty: no reminder. Only in Night or Home mode.",
+              "every": "Until it is done, six hours at most. 0: only once.",
               "critical": "Plays at full volume, even in silent or Focus mode.",
               "panel_code": "Only if your alarm asks for one. The card uses it without asking again.",
               "siren": "For example the SIA integration's, if your alarm does not say when it goes off. Empty: your alarm does."

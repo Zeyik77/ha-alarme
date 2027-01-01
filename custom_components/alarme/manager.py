@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.alarm_control_panel import DOMAIN as PANEL_DOMAIN
@@ -19,9 +19,9 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    ACTION_ARM, ACTION_DISARM, ACTION_FORCE, ACTION_SEEN, CONF_CODE, CONF_CRITICAL, CONF_DELAY, CONF_IGNORED, CONF_MODES,
-    CONF_NIGHT, CONF_NOTIFY, CONF_OPENINGS, CONF_PANEL, CONF_PERSONS, CONF_SIREN, CONFIRM_SECONDS, DEFAULTS, DOMAIN,
-    EVENT, HISTORY, MODES, OFFLINE_SECONDS, REPEAT_MAX, REPEAT_SECONDS, SEEN_SECONDS, STABLE, STAGES, TAMPER_CODES,
+    ACTION_ARM, ACTION_DISARM, ACTION_FORCE, ACTION_PAUSE, ACTION_SEEN, CONF_CODE, CONF_CRITICAL, CONF_DELAY, CONF_EVERY,
+    CONF_IGNORED, CONF_MODES, CONF_MORNING, CONF_NIGHT, CONF_NOTIFY, CONF_OPENINGS, CONF_PANEL, CONF_PERSONS, CONF_SIREN, CONFIRM_SECONDS, DEFAULTS, DOMAIN,
+    EVENT, HISTORY, MODES, OFFLINE_SECONDS, REMIND_MINUTES, REPEAT_MAX, REPEAT_SECONDS, SEEN_SECONDS, STABLE, STAGES, TAMPER_CODES,
     UNAVAILABLE,
 )
 
@@ -30,6 +30,7 @@ _SILENT = (STATE_UNAVAILABLE, STATE_UNKNOWN)
 _REMINDER = f"{DOMAIN}_rappel"
 _ALERT = f"{DOMAIN}_alerte"
 _LINK = f"{DOMAIN}_connexion"
+_EVENING, _MORNING = "soir", "matin"
 
 
 def join(names: list[str]) -> str:
@@ -52,6 +53,7 @@ class AlarmManager:
         self.history: list[dict[str, Any]] = []  # du plus récent au plus ancien
         self.last: str | None = None  # dernier état stable connu, y compris avant un redémarrage
         self.reminded = False  # l'oubli en partant n'est signalé qu'une fois par départ
+        self.paused: dict[str, str] = {}  # « Pas ce soir », « Pas ce matin » : rappels arrêtés jusqu'à cette date
         self.waiting: str | None = None  # commande envoyée, pas encore confirmée : un mode ou "disarm"
         self.failed = ""
         self.alert: dict[str, Any] | None = None  # déclenchement que personne n'a encore vu : répété sur les téléphones
@@ -73,7 +75,7 @@ class AlarmManager:
         if data and data["panel"] == self.panel:
             self.history, self.last, self.reminded = data["history"], data["last"], data["reminded"]
             self.alert, self.offline = data.get("alert"), data.get("offline")
-            self._seen_at = data.get("seen_at")
+            self._seen_at, self.paused = data.get("seen_at"), data.get("paused", {})
             if data.get("siren") == self.siren:
                 self.sounding, self._mark = data.get("sounding", False), data.get("mark")
 
@@ -87,10 +89,8 @@ class AlarmManager:
             self.hass.bus.async_listen("mobile_app_notification_action", self._on_action),
             async_at_started(self.hass, self._on_started),
         ]
-        if (raw := self.option(CONF_NIGHT)) and (at := dt_util.parse_time(raw)):
-            self._unsubs.append(async_track_time_change(
-                self.hass, self._remind_night, hour=at.hour, minute=at.minute, second=at.second
-            ))
+        if self.option(CONF_NIGHT) or self.option(CONF_MORNING):
+            self._unsubs.append(async_track_time_change(self.hass, self._on_minute, second=0))
 
     async def _on_started(self, _: HomeAssistant) -> None:
         """Rattrape ce qui a changé pendant l'arrêt."""
@@ -129,7 +129,7 @@ class AlarmManager:
     def data(self) -> dict[str, Any]:
         return {
             "panel": self.panel, "history": self.history, "last": self.last, "reminded": self.reminded,
-            "alert": self.alert, "offline": self.offline, "seen_at": self._seen_at,
+            "alert": self.alert, "offline": self.offline, "seen_at": self._seen_at, "paused": self.paused,
             "siren": self.siren, "sounding": self.sounding, "mark": self._mark,
         }
 
@@ -330,6 +330,10 @@ class AlarmManager:
             self._triggered()
         if disarmed and (previous == "declenchee" or self.alert or self.sounding):
             self._disarmed(by)
+        elif disarmed and request and request["phone"]:
+            self._notify("🔓 Alarme désarmée", f"À {self._clock()}.", _REMINDER, quiet=True)
+        elif disarmed and self.option(CONF_MORNING):
+            self._clear(_REMINDER)
         if not disarmed:
             self.reminded = False
             self._clear(_REMINDER)
@@ -560,13 +564,57 @@ class AlarmManager:
         self._save()
         self._propose("away", "🔓 Alarme pas armée", "Tout le monde est parti.")
 
-    @callback
-    def _remind_night(self, _: datetime) -> None:
-        if self.stage == "desarmee" and not self._presence()[1]:
-            self._propose("night", "🌙 Alarme pas armée", "Tu peux passer en mode Nuit.")
+    def _elapsed(self, kind: str) -> int | None:
+        """Minutes depuis l'heure du rappel ; rien en dehors des six heures qui suivent."""
+        at = dt_util.parse_time(self.option(CONF_NIGHT if kind == _EVENING else CONF_MORNING) or "")
+        if not at:
+            return None
+        now = dt_util.now()
+        minutes = (now.hour * 60 + now.minute - at.hour * 60 - at.minute) % 1440
+        return minutes if minutes < REMIND_MINUTES else None
 
     @callback
-    def _propose(self, mode: str, title: str, message: str) -> None:
+    def _on_minute(self, _: datetime) -> None:
+        every = int(self.option(CONF_EVERY))
+        for kind, remind in ((_EVENING, self._remind_night), (_MORNING, self._remind_morning)):
+            minutes = self._elapsed(kind)
+            if minutes is None or (minutes % every if every else minutes):
+                continue
+            until = dt_util.parse_datetime(self.paused.get(kind, ""))
+            if not until or dt_util.utcnow() >= until:
+                remind()
+
+    def _pause_action(self, kind: str) -> list[dict[str, Any]]:
+        return [{"action": f"{ACTION_PAUSE}|{kind}", "title": f"Pas ce {kind}"}] if self.option(CONF_EVERY) else []
+
+    @callback
+    def _pause(self, kind: str) -> None:
+        if (minutes := self._elapsed(kind)) is None:
+            return  # notification périmée
+        until = dt_util.utcnow() + timedelta(minutes=REMIND_MINUTES - minutes)
+        self.paused = {**self.paused, kind: until.isoformat()}
+        self._clear(_REMINDER)
+        self._save()
+
+    @callback
+    def _remind_night(self) -> None:
+        if self.stage == "desarmee" and not self._presence()[1]:
+            self._propose(
+                "night", "🌙 Alarme pas armée", "Tu peux passer en mode Nuit.", self._pause_action(_EVENING)
+            )
+
+    @callback
+    def _remind_morning(self) -> None:
+        """Seulement en mode Nuit ou Présent : en Absent, l'alarme est armée parce que la maison est vide."""
+        if self.stage not in ("nuit", "present") or self._presence()[1]:
+            return
+        self._notify("☀️ Alarme encore armée", f"Mode {'Nuit' if self.stage == 'nuit' else 'Présent'}.", _REMINDER, [
+            {"action": f"{ACTION_DISARM}|{_MORNING}", "title": "Désarmer", "authenticationRequired": True},
+            *self._pause_action(_MORNING),
+        ])
+
+    @callback
+    def _propose(self, mode: str, title: str, message: str, more: list[dict[str, Any]] | None = None) -> None:
         if mode not in (modes := self.modes):
             mode = "home" if mode == "night" and "home" in modes else (modes or [""])[0]
         names = self.open_names(mode)
@@ -574,14 +622,19 @@ class AlarmManager:
             message = f"{message}\nEncore ouvert : {join(names)}."
         action, label = (ACTION_FORCE, "Armer quand même") if names else (ACTION_ARM, "Armer")
         actions = [{"action": f"{action}|{mode}", "title": f"{label} ({MODES[mode][0]})"}] if mode else []
-        self._notify(title, message, _REMINDER, actions)
+        self._notify(title, message, _REMINDER, actions + (more or []))
 
     @callback
     def _on_action(self, event: Event) -> None:
         action, _, mode = str(event.data.get("action", "")).partition("|")
         if action == ACTION_SEEN:
             self.hass.async_create_task(self.async_acknowledge(event.context))
-        elif action == ACTION_DISARM and (self.alert or self.stage in ("declenchee", "entree")):
+        elif action == ACTION_PAUSE and mode in (_EVENING, _MORNING):
+            self._pause(mode)
+        elif action == ACTION_DISARM and (
+            self.alert or self.stage in ("declenchee", "entree")
+            or (mode == _MORNING and self.stage in ("nuit", "present") and self._elapsed(_MORNING) is not None)
+        ):
             self.hass.async_create_task(self._from_phone(self.async_disarm(event.context, phone=True)))
         elif action in (ACTION_ARM, ACTION_FORCE) and mode in MODES and self.stage == "desarmee":
             home, _gone = self._presence()

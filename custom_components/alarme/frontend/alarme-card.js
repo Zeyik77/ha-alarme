@@ -1,5 +1,5 @@
 /* Carte Alarme, servie par l'intégration alarme. */
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const DOMAIN = "alarme";
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const join = (l) => (l.length < 2 ? l[0] ?? "" : `${l.slice(0, -1).join(", ")} et ${l.at(-1)}`);
@@ -317,6 +317,8 @@ class AlarmeCard extends HTMLElement {
       ["Téléphones prévenus", a.phones || "Aucun"],
       ["Oubli en partant", a.persons && a.phones ? `Après ${a.delay} min` : "Non"],
       ["Rappel du soir", a.night && a.phones ? a.night.slice(0, 5) : "Non"],
+      ["Rappel du matin", a.morning && a.phones ? a.morning : "Non"],
+      ...((a.night || a.morning) && a.phones ? [["Répétition, soir et matin", a.every ? `Toutes les ${a.every} min` : "Non"]] : []),
       ["Alerte critique", a.critical && a.phones ? "Oui" : "Non"],
       ["Déclenchement signalé par", a.siren ? (a.siren_lost ? "Liaison coupée" : "Une autre entité") : "Ton alarme"],
       ["Ouvertures surveillées", a.openings.length || "Aucune"],

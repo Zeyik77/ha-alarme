@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AlarmConfigEntry
-from .const import CONF_CRITICAL, CONF_DELAY, CONF_NIGHT, CONF_NOTIFY, CONF_PERSONS, DOMAIN, STAGES, UNAVAILABLE
+from .const import CONF_CRITICAL, CONF_DELAY, CONF_EVERY, CONF_MORNING, CONF_NIGHT, CONF_NOTIFY, CONF_PERSONS, DOMAIN, STAGES, UNAVAILABLE
 from .entity import AlarmEntity
 
 
@@ -49,5 +49,7 @@ class StageSensor(AlarmEntity, SensorEntity):
             "persons": len(m.option(CONF_PERSONS)),
             "delay": int(m.option(CONF_DELAY)),
             "night": m.option(CONF_NIGHT)[:5],
+            "morning": m.option(CONF_MORNING)[:5],
+            "every": int(m.option(CONF_EVERY)),
             "critical": m.option(CONF_CRITICAL),
         }

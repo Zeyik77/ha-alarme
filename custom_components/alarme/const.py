@@ -4,7 +4,7 @@ from homeassistant.components.alarm_control_panel import AlarmControlPanelEntity
 from homeassistant.const import Platform
 
 DOMAIN = "alarme"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
 
 CARD_FILE = "alarme-card.js"
@@ -18,6 +18,8 @@ CONF_MODES = "modes"
 CONF_PERSONS = "persons"
 CONF_DELAY = "delay"  # minutes après le dernier départ
 CONF_NIGHT = "night"  # heure du rappel du soir, vide pour aucun
+CONF_MORNING = "morning"  # heure du rappel du matin, vide pour aucun
+CONF_EVERY = "every"  # minutes entre deux rappels du soir ou du matin, 0 pour un seul
 CONF_CRITICAL = "critical"
 CONF_CODE = "panel_code"
 CONF_SIREN = "siren"  # autre entité qui signale le déclenchement (SIA), si l'alarme ne le fait pas
@@ -25,7 +27,8 @@ SECTION_MORE = "more"
 
 DEFAULTS = {
     CONF_NOTIFY: [], CONF_OPENINGS: [], CONF_IGNORED: [], CONF_MODES: ["away", "night"], CONF_PERSONS: [],
-    CONF_DELAY: 5, CONF_NIGHT: "", CONF_CRITICAL: True, CONF_CODE: "", CONF_SIREN: "",
+    CONF_DELAY: 5, CONF_NIGHT: "", CONF_MORNING: "", CONF_EVERY: 15, CONF_CRITICAL: True,
+    CONF_CODE: "", CONF_SIREN: "",
 }
 
 # mode -> (nom, fonction exigée, action de Home Assistant)
@@ -50,8 +53,10 @@ ACTION_ARM = "ALARME_ARMER"
 ACTION_FORCE = "ALARME_FORCER"
 ACTION_DISARM = "ALARME_DESARMER"
 ACTION_SEEN = "ALARME_VU"
+ACTION_PAUSE = "ALARME_PAUSE"  # arrête les rappels jusqu'au lendemain
 CONFIRM_SECONDS = 60  # sans changement d'état dans ce délai, la demande est signalée comme sans réponse
 HISTORY = 60
+REMIND_MINUTES = 360  # un rappel du soir ou du matin se répète six heures au plus
 OFFLINE_SECONDS = 300  # coupure plus courte : pas d'alerte
 REPEAT_SECONDS = 60
 REPEAT_MAX = 60  # une heure d'alertes au plus
